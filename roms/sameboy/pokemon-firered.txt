@@ -1,0 +1,22 @@
+Game: Pokemon FireRed (GBA / SameBoy)
+Author: yugpatni2612-bit
+
+1. Effect Name: Sudden Sandstorm / Status Roulette
+- Viewer Trigger: Chat command `!status` or Channel Points redeem "Curse the Lead" (500 points)
+- In-Game Result: Applies a random status condition (Poison, Burn, or Paralysis) to the streamer's active lead Pokemon mid-battle.
+- Conditions & Cooldowns: Allowed only during active trainer or wild battles (disabled in overworld, menus, and title screen). Global cooldown of 3 minutes; per-viewer cooldown of 10 minutes.
+
+2. Effect Name: Emergency Full Restore
+- Viewer Trigger: Chat command `!bless` or Cheer 100 Bits
+- In-Game Result: Restores the active Pokemon's HP to 100% and cures all status effects, accompanied by a celebratory chime.
+- Conditions & Cooldowns: Allowed only when the streamer's active Pokemon is below 30% HP during a battle (disabled outside battle). Global cooldown of 5 minutes.
+
+3. Effect Name: Repel Reverse (Forced Wild Ambush)
+- Viewer Trigger: Chat command `!ambush` or Channel Points redeem "Tall Grass Trap" (300 points)
+- In-Game Result: Immediately triggers a random wild Pokemon encounter appropriate to the current route/cave, bypassing active Repel effects.
+- Conditions & Cooldowns: Allowed only while the streamer is walking in the overworld on a route, cave, or surfing tile (disabled inside buildings, Pokemon Centers, gyms, cutscenes, or active battles). Global cooldown of 2 minutes.
+
+4. Effect Name: Butterfingers (Random Bag Toss)
+- Viewer Trigger: Chat command `!oops` or Channel Points redeem "Clumsy Trainer" (750 points)
+- In-Game Result: Forces the streamer's character to drop/use 1 basic healing item (such as a Potion) outside of battle, or forces a Switch menu prompt on the next turn.
+- Conditions & Cooldowns: Allowed only in the overworld when not interacting with an NPC or dialogue box. Global cooldown of 6 minutes.
