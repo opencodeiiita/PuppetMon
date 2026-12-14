@@ -1,0 +1,70 @@
+
+Game: The Legend of Zelda: Link's Awakening (Game Boy)
+Emulator: SameBoy
+
+1. Moblin Patrol
+
+Viewer Trigger: !moblin
+
+In-Game Result:
+Spawns two Moblins near Link on the current Overworld screen.
+The enemies immediately begin pursuing Link, creating an unexpected
+encounter. They should spawn on valid ground tiles and not directly
+on top of Link.
+
+Conditions & Cooldowns:
+Only allowed during active Overworld gameplay.
+Disabled in dungeons, houses, shops, menus, and cutscenes.
+Global cooldown: 180 seconds.
+
+
+2. Roc's Feather Rush
+
+Viewer Trigger: !feather
+
+In-Game Result:
+Activates a temporary Roc's Feather effect for 6 seconds.
+Link automatically performs short consecutive jumps while the
+effect is active. Normal directional movement remains available,
+allowing the player to steer Link around the area.
+
+Conditions & Cooldowns:
+Only allowed during active Overworld or Dungeon movement.
+Disabled during dialogue, menus, transitions, and cutscenes.
+Should not activate near dangerous terrain or during scripted
+movement sequences.
+Global cooldown: 120 seconds.
+
+
+3. Rupee Rain
+
+Viewer Trigger: !rupeefall
+
+In-Game Result:
+Drops five collectible Rupees around Link on valid nearby tiles.
+The Rupees can be collected normally by walking over them.
+If a tile is occupied or unsuitable, another nearby valid tile
+should be selected.
+
+Conditions & Cooldowns:
+Only allowed during active gameplay.
+Disabled on the title screen, in menus, and during cutscenes.
+Does not activate if the player is already at the Rupee capacity.
+Global cooldown: 240 seconds.
+
+
+4. Shield of Nayru
+
+Viewer Trigger: !nayru
+
+In-Game Result:
+Grants Link a temporary defensive blessing for 15 seconds.
+During this period, the next eligible enemy collision that would
+normally damage Link is blocked. The blessing disappears after
+absorbing one hit or when its duration expires.
+
+Conditions & Cooldowns:
+Only allowed during active Overworld or Dungeon gameplay.
+Disabled during menus, dialogue, transitions, and cutscenes.
+Only one blessing can be active at a time.
+Global cooldown: 300 seconds.
