@@ -17,3 +17,4 @@
 | [@thenix09](https://github.com/thenix09) | Pikachu |
 
 
+- [@IntellectDaksh](https://github.com/IntellectDaksh) - Favorite Pokemon: Gengar
