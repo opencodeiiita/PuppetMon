@@ -1,0 +1,77 @@
+Game: Mario's Picross
+Platform: Game Boy
+Emulator: SameBoy
+Contributor: partyybhaa
+
+Effect 1: Time Rescue
+
+Viewer Trigger:
+A viewer activates the Time Rescue button.
+
+In-Game Result:
+Adds 30 seconds to the remaining puzzle timer,
+giving the player extra time to solve the puzzle.
+
+Conditions and Cooldown:
+- Only available during an active timed puzzle.
+- Cannot exceed the original time limit.
+- Cooldown: 90 seconds.
+
+
+Effect 2: Clue Blackout
+
+Viewer Trigger:
+A viewer activates the Clue Blackout effect.
+
+In-Game Result:
+Temporarily hides one randomly selected row or
+column clue using a visual overlay for 10 seconds.
+
+Conditions and Cooldown:
+- Only available during active gameplay.
+- Clues automatically become visible again.
+- Does not modify the actual puzzle solution.
+- Cooldown: 60 seconds.
+
+
+Effect 3: Helping Hand
+
+Viewer Trigger:
+A viewer spends event points to activate a hint.
+
+In-Game Result:
+Reveals one randomly selected correct square
+that the player has not discovered yet.
+
+Conditions and Cooldown:
+- Only available while solving a puzzle.
+- Limited to one use per puzzle.
+- Cooldown: 120 seconds.
+
+
+Effect 4: Think Fast
+
+Viewer Trigger:
+A viewer activates the Think Fast challenge.
+
+In-Game Result:
+Temporarily doubles the puzzle timer's countdown
+rate for 10 seconds, increasing pressure on the player.
+
+Conditions and Cooldown:
+- Requires at least 60 seconds remaining.
+- Cannot overlap with Time Rescue.
+- Normal countdown resumes automatically.
+- Cooldown: 90 seconds.
+
+
+Safety and Design Considerations:
+
+All effects should require host approval and
+respect a shared cooldown system.
+
+Effects must not activate during menus, loading
+screens, or completed puzzles.
+
+These are proposed gameplay effects only.
+No ROM files, save files, or game assets are included.
