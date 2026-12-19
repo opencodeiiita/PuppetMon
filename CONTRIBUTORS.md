@@ -53,3 +53,4 @@
 | [@hritikaaaaa](https://github.com/hritikaaaaa) | Mewtwo |
 | [@0x-code-ss](https://github.com/0x-code-ss) | Hoopa |
 | [Sushant-Ravi14](https://github.com/Sushant-Ravi14) | Pikachu |
+| [@PVithesh](https://github.com/PVithesh) | Charizard |
