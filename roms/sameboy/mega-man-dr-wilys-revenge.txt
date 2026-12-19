@@ -1,0 +1,55 @@
+Game: Mega Man: Dr. Wily's Revenge (Game Boy)
+Emulator: SameBoy
+Contributor: @PVithesh
+
+============================================================
+STREAM EFFECT PROPOSALS (CROWD CONTROL)
+============================================================
+
+1. Emergency E-Tank (Run Saver)
+------------------------------------------------------------
+- Viewer Trigger:
+  Chat command `!etank` or clicking the "Emergency E-Tank" button in the Crowd Control panel.
+- In-Game Result:
+  Instantly restores Mega Man's health bar to full (28/28 HP) and plays a brief heal chime so the streamer gets a clutch lifeline during a tough stage or Robot Master fight.
+- Conditions & Cooldowns:
+  * Allowed only during active stage gameplay or boss battles.
+  * Blocked on the title screen, stage select, password screen, pause menu, and during Mega Man's death animation.
+  * Requires Mega Man's current HP to be below 20.
+  * Global cooldown: 90 seconds | Per-viewer cooldown: 3 minutes.
+
+2. Reverse D-Pad Chaos (Input Sabotage)
+------------------------------------------------------------
+- Viewer Trigger:
+  Chat command `!invert` or clicking the "Flip Controls" button (triggers once 3 viewers vote within 15 seconds).
+- In-Game Result:
+  Swaps Left and Right D-pad inputs through the emulator input layer for 10 seconds, turning precision platforming jumps and boss dodges into instant chaos.
+- Conditions & Cooldowns:
+  * Allowed only during active gameplay (stages and boss rooms).
+  * Disabled during menus, boss intro sequences, and screen-scroll transitions.
+  * Cannot stack or overlap with another active controller-takeover effect.
+  * Global cooldown: 45 seconds (starts after the 10-second duration ends).
+
+3. Buster-Only Lockout (Weapon Jam)
+------------------------------------------------------------
+- Viewer Trigger:
+  Chat command `!jam` or clicking the "Weapon Jam" button in the Crowd Control panel.
+- In-Game Result:
+  Forces Mega Man back to the default Mega Buster and disables switching to Special Weapons (such as Ice Slasher, Rolling Cutter, or Mirror Buster) for 20 seconds.
+- Conditions & Cooldowns:
+  * Allowed only during active stage gameplay or boss fights when at least one Special Weapon is unlocked.
+  * Blocked on menus, stage select, and transition screens.
+  * Cannot be re-triggered while a lockout is already active.
+  * Global cooldown: 60 seconds (starts after the 20-second lockout expires).
+
+4. Glass Cannon Overdrive (High Risk, High Reward)
+------------------------------------------------------------
+- Viewer Trigger:
+  Chat command `!overdrive` or clicking the "Glass Cannon" button in the Crowd Control panel.
+- In-Game Result:
+  Temporarily sets Mega Man to 1 HP for 12 seconds while refilling all unlocked Special Weapon energy bars to 100%. If the streamer survives the 12-second window without taking damage, Mega Man's previous HP is restored.
+- Conditions & Cooldowns:
+  * Allowed only during standard stage sections (disabled inside Robot Master and Wily boss rooms).
+  * Blocked when Mega Man is climbing a ladder, on menus/transitions, or already at <= 4 HP.
+  * Cannot overlap with "Emergency E-Tank" or "Reverse D-Pad Chaos".
+  * Global cooldown: 120 seconds | Per-viewer cooldown: 5 minutes.
