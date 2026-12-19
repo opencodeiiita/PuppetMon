@@ -1,0 +1,30 @@
+Game: Pokemon Yellow (Game Boy / SameBoy)
+Author: kishore1035
+
+============================================================
+Effect 1: Pikachu's Moody Volt (Speed & Paralysis Roulette)
+============================================================
+- Viewer Trigger: Chat command `!volt` or channel point redemption "Moody Volt".
+- In-Game Result: Either boosts the active party lead's Speed stat by +2 stages for the current battle (70% chance) or inflicts Paralysis on the lead Pokemon (30% chance), accompanied by a screen-flash cue.
+- Conditions & Cooldowns: Allowed only during an active trainer or wild battle (disabled on title screen, overworld menus, and cutscenes). Global cooldown: 90 seconds; max 3 triggers per battle.
+
+============================================================
+Effect 2: Pocket Change Scramble (Randomize Bag Slot Order)
+============================================================
+- Viewer Trigger: Chat command `!scramble` or viewer poll outcome.
+- In-Game Result: Shuffles the order of non-key items in the player's Bag (Potions, Antidotes, Poke Balls) without deleting or duplicating any item.
+- Conditions & Cooldowns: Allowed in the overworld or during battle when the Bag menu is closed. Blocked during item-pick/trade dialogs. Global cooldown: 120 seconds.
+
+============================================================
+Effect 3: Sudden Fog of Lavender (Palette Inversion)
+============================================================
+- Viewer Trigger: Viewer trigger `!invert` (or bit/point redemption).
+- In-Game Result: Temporarily inverts the Game Boy DMG/CGB display palette for 20 seconds, turning dark sprites bright and bright tiles dark while keeping all gameplay inputs responsive.
+- Conditions & Cooldowns: Allowed anywhere after the title screen. Disabled if another visual filter effect is currently active. Global cooldown: 150 seconds.
+
+============================================================
+Effect 4: Emergency Potion Drop (HP Lifesaver)
+============================================================
+- Viewer Trigger: Chat command `!heal` when the streamer's lead Pokemon drops below 25% HP.
+- In-Game Result: Restores 20 HP to the active Pokemon (capped at its Max HP) and plays the Pokeball/healing chime.
+- Conditions & Cooldowns: Allowed only when the active Pokemon's HP is > 0 and <= 25% of Max HP (cannot revive fainted Pokemon). Per-viewer cooldown: 5 minutes; global cooldown: 120 seconds.
