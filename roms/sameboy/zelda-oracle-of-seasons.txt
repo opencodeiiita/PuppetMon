@@ -1,0 +1,81 @@
+Game: The Legend of Zelda: Oracle of Seasons (Game Boy Color)
+Emulator: SameBoy
+Contributor: @s4meer-dev
+
+Stream Effect Proposals
+=======================
+
+1. Season Shift
+---------------
+Viewer Trigger:
+Chat command `!season` or clicking "Season Shift" in the stream overlay.
+
+In-Game Result:
+Moves the overworld to the next season in order (Spring -> Summer -> Autumn ->
+Winter -> Spring) without needing a tree stump or the Rod of Seasons. Can
+freeze ponds under Link or block and open paths mid-walk.
+
+Conditions & Cooldowns:
+- Only works outdoors in Holodrum overworld areas where seasons apply.
+- Blocked inside dungeons, caves, houses, Subrosia, menus, and screen
+  transitions, as well as while Link is swimming over deep water so he cannot
+  get stuck in ice.
+- Global cooldown: 60 seconds.
+
+
+2. Cucco Ambush
+---------------
+Viewer Trigger:
+Chat command `!cucco` (triggers once 3 viewers use it within 20 seconds, or
+when the overlay vote passes).
+
+In-Game Result:
+Spawns 3 angry Cuccos at the edge of the screen that swoop across Link's
+position for 8 seconds, dealing half a heart per hit unless he dodges or
+ducks into a doorway.
+
+Conditions & Cooldowns:
+- Only allowed outdoors in normal overworld screens when Link has more than
+  2 full hearts left (so chat cannot unfairly finish off a low-HP run).
+- Disabled inside dungeons, boss rooms, shops, cutscenes, and menus.
+- Global cooldown: 2 minutes | Per-viewer cooldown: 4 minutes.
+
+
+3. Send Fairy
+-------------
+Viewer Trigger:
+Chat command `!fairy` or clicking "Send Fairy" in the stream overlay.
+
+In-Game Result:
+Restores 2 full hearts to Link (capped at his current max heart containers)
+and plays the fairy heal sound, giving the streamer a clutch save during a
+rough fight.
+
+Conditions & Cooldowns:
+- Only works during active overworld or dungeon gameplay while Link is alive
+  and missing at least 1 full heart.
+- Blocked on the title screen, file select, pause/inventory menu, shops, and
+  death or game-over screens.
+- Global cooldown: 90 seconds | Per-viewer cooldown: 3 minutes.
+
+
+4. Pegasus Rush
+---------------
+Viewer Trigger:
+Chat command `!pegasus` or clicking "Pegasus Rush" in the stream overlay.
+
+In-Game Result:
+Triggers the Pegasus Seed sprint speed boost for 10 seconds, making Link move
+much faster than normal. Helpful for crossing wide rooms, risky around pitfall
+traps and narrow dungeon ledges.
+
+Conditions & Cooldowns:
+- Only allowed during active overworld or dungeon gameplay while Link is on
+  solid ground.
+- Disabled in menus, cutscenes, swimming sections, and screen transitions.
+- Global cooldown: 50 seconds (starts after the 10-second boost ends). Cannot
+  stack with an already active Pegasus Seed boost.
+
+
+Notes:
+- Text-only proposal. No ROM files, save files, or game assets are included.
