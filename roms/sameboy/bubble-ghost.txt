@@ -1,0 +1,16 @@
+Bubble Ghost (Game Boy) - Stream Effect Proposals
+
+1. Random Gust
+- Viewer Trigger: Chat types !gust (or uses channel points)
+- In-Game Result: A sudden gust of wind pushes the bubble in a random direction for about 1 second, making it way harder to keep it away from spikes and candles.
+- Conditions & Cooldowns: Only works while actively playing a room (disabled on the title screen, pause menu, and room clear transitions). 25-second cooldown per trigger so chat doesn't instantly pop the bubble every second.
+
+2. Reverse Controls
+- Viewer Trigger: Chat types !flip
+- In-Game Result: Swaps left/right and up/down movement for the ghost for 5 seconds, so trying to line up a blow gets confusing fast.
+- Conditions & Cooldowns: Only during active gameplay. 45-second cooldown, and cannot stack if already active.
+
+3. Extra Life Save
+- Viewer Trigger: Chat types !save (or hits a hype/save reward)
+- In-Game Result: Grants the player +1 extra life right away—useful if chat feels bad after popping their bubble on a hard room.
+- Conditions & Cooldowns: Allowed during active gameplay as long as the player isn't already at max lives and not on the game over screen. 90-second cooldown so it stays meaningful.
