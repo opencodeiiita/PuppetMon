@@ -64,3 +64,4 @@
 | [@Chithra582](https://github.com/Chithra582) | Pikachu |
 | [@SriRamKunamsetty](https://github.com/SriRamKunamsetty) | Dragonite |
 | [@KeerthanadeviBaskaran](https://github.com/KeerthanadeviBaskaran) | Pikachu |
+| [@riddhilahoti-12](https://github.com/riddhilahoti-12) | Pikachu |
