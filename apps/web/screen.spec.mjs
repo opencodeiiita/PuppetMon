@@ -165,9 +165,11 @@ test("battery save persists in IndexedDB under ROM SHA-256 and restores after fu
   await expect.poll(() => marker(page)).toBe(5);
 
   // Advance gameplay via Button A (Z) twice -> marker moves to 25 and writes SRAM.
-  await page.keyboard.press("z");
+  await page.keyboard.press("z", { delay: 100 });
   await expect.poll(() => marker(page)).toBe(15);
-  await page.keyboard.press("z");
+  // Allow the cartridge to observe the released button.
+  await page.waitForTimeout(100);
+  await page.keyboard.press("z", { delay: 100 });
   await expect.poll(() => marker(page)).toBe(25);
 
   await page.getByRole("button", { name: "Save Battery" }).click();
