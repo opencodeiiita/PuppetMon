@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { EffectPack } from "@pocket-party/effects";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { EffectScheduler, type EffectPack } from "@pocket-party/effects";
+import { WebEffectRuntime } from "./webEffectRuntime";
 import type { SameBoyModule } from "../../../packages/sameboy-wasm";
 import { NO_COMPATIBLE_PACK_MESSAGE } from "./effectPacks";
 import {
@@ -89,6 +90,60 @@ export function GameScreen({
   );
   const [storageError, setStorageError] = useState(initialStorageError);
   const [saveBusy, setSaveBusy] = useState(false);
+  const [effectStatuses, setEffectStatuses] =
+    useState<Record<string, string>>({});
+
+  const runtime = useMemo(
+    () => new WebEffectRuntime(core, handle, romSha256, heldRef.current),
+    [core, handle, romSha256],
+  );
+
+  const scheduler = useMemo(
+    () => effectPack
+      ? new EffectScheduler(
+          effectPack,
+          runtime,
+          core._sb_frame_rate(handle) || 59.7275,
+        )
+      : null,
+    [effectPack, runtime, core, handle, activeModel],
+  );
+
+  const refreshEffects = useCallback(() => {
+    const next = Object.fromEntries(
+      (effectPack?.effects ?? []).map((effect) => [
+        effect.id,
+        runtime.supports(effect)
+          ? scheduler?.status(effect.id) ?? "Unavailable"
+          : "Unsupported",
+      ]),
+    );
+
+    setEffectStatuses((previous) =>
+      JSON.stringify(previous) === JSON.stringify(next)
+        ? previous
+        : next,
+    );
+  }, [effectPack, scheduler, runtime]);
+
+  const resetEffects = useCallback(() => {
+    scheduler?.clear();
+    runtime.reset();
+    refreshEffects();
+  }, [scheduler, runtime, refreshEffects]);
+
+  useEffect(() => {
+    refreshEffects();
+    return () => {
+      scheduler?.clear();
+      runtime.reset();
+    };
+  }, [scheduler, runtime, refreshEffects]);
+
+  function activateEffect(id: string) {
+    if (!paused) scheduler?.queue(id);
+    refreshEffects();
+  }
 
   useEffect(() => {
     setPaused(false);
@@ -179,9 +234,9 @@ export function GameScreen({
   }, [hasBattery, flushBatterySave]);
 
   const releaseAllKeys = useCallback(() => {
-    for (const key of heldRef.current) core._sb_set_key(handle, key, 0);
     heldRef.current.clear();
-  }, [core, handle]);
+    runtime.syncKeys();
+  }, [runtime]);
 
   const renderSingleFrame = useCallback(() => {
     const screen = canvas.current;
@@ -206,6 +261,7 @@ export function GameScreen({
   }
 
   function handleReset() {
+    resetEffects();
     setControlError("");
     releaseAllKeys();
     void flushBatterySave(false);
@@ -222,6 +278,7 @@ export function GameScreen({
   }
 
   function handleModelChange(nextModel: number) {
+    resetEffects();
     setControlError("");
     releaseAllKeys();
     void flushBatterySave(false);
@@ -265,6 +322,7 @@ export function GameScreen({
     setSaveBusy(true);
     try {
       const record = await loadSaveStateRecord(romSha256);
+      resetEffects();
       restoreSaveStateIntoCore(core, handle, record, romSha256);
       releaseAllKeys();
       setActiveModel(core._sb_model(handle));
@@ -287,6 +345,7 @@ export function GameScreen({
 
   useEffect(() => {
     if (paused) return;
+    runtime.setRunning(true);
     const screen = canvas.current!;
     const context = screen.getContext("2d", { alpha: false })!;
     context.imageSmoothingEnabled = false;
@@ -313,8 +372,11 @@ export function GameScreen({
 
       let lastAddress = 0;
       while (accumulator >= targetInterval) {
+        scheduler?.tick();
         const address = core._sb_frame(handle);
         if (!address) return;
+        runtime.afterFrame();
+        if (scheduler) refreshEffects();
         lastAddress = address;
         const durationMs = core._sb_frame_duration_ms(handle);
         targetInterval = durationMs > 0 ? durationMs : nominalInterval;
@@ -344,12 +406,12 @@ export function GameScreen({
       event.preventDefault();
       if (event.repeat || held.has(key)) return;
       held.add(key);
-      core._sb_set_key(handle, key, 1);
+      runtime.syncKeys();
     }
     function release(event: KeyboardEvent) {
       const key = keys.get(event.code);
       if (key !== undefined && held.delete(key))
-        core._sb_set_key(handle, key, 0);
+        runtime.syncKeys();
     }
     function clear() {
       releaseAllKeys();
@@ -362,12 +424,13 @@ export function GameScreen({
     request = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(request);
+      runtime.setRunning(false);
       window.removeEventListener("keydown", press);
       window.removeEventListener("keyup", release);
       window.removeEventListener("blur", clear);
       releaseAllKeys();
     };
-  }, [core, handle, width, height, paused, resetVersion, releaseAllKeys]);
+  }, [core, handle, width, height, paused, resetVersion, releaseAllKeys, scheduler, runtime, refreshEffects]);
 
   return (
     <>
@@ -505,6 +568,31 @@ export function GameScreen({
             {effectPack.effects.map((effect) => (
               <li key={effect.id} className="effect-item">
                 <span className="effect-title">{effect.label}</span>
+                <span
+                  className="badge-pill"
+                  data-testid={`effect-status-${effect.id}`}
+                >
+                  {effectStatuses[effect.id] ?? "Unavailable"}
+                  {effectStatuses[effect.id] === "Active" && paused
+                    ? " (paused)"
+                    : ""}
+                </span>
+                {effect.operation.type === "spawnRandomPiece" &&
+                  effectStatuses[effect.id] === "Active" &&
+                  runtime.selectedPiece && (
+                    <strong>
+                      Spawned piece: {runtime.selectedPiece}
+                    </strong>
+                  )}
+                <button
+                  type="button"
+                  disabled={
+                    paused || effectStatuses[effect.id] !== "Ready"
+                  }
+                  onClick={() => activateEffect(effect.id)}
+                >
+                  Activate {effect.label}
+                </button>
                 <span className="effect-meta">
                   {effect.operation.type} · cooldown {effect.cooldown}s
                   {effect.duration > 0 ? ` · ${effect.duration}s duration` : ""}

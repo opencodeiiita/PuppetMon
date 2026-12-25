@@ -1,0 +1,37 @@
+Game: Bomberman GB (1994, Game Boy) 
+Emulator: SameBoy 
+
+ Stream Effect Proposals
+--------------------------------------------------------------------------
+Shared rules
+- Single-player active stages only. Never on the title screen, menus, while
+  paused, during a death animation or during a stage transition.
+- Only one timed effect can run at a time.
+- Cooldowns start when the effect ends.
+- Any changed value or button returns to its previous state when the effect
+  ends. It is also reset on death or stage change.
+
+1. Butterfingers
+Viewer trigger: !butterfingers
+In-game result: The A button is disabled for 4 seconds, so the player cannot
+place new bombs. Movement still works.
+Conditions and cooldown: Shared rules apply. 45-second cooldown.
+
+2. Power Surge
+Viewer trigger: !powersurge
+In-game result: Blast range rises by one for 10 seconds. A bigger blast can
+clear blocks faster or catch the player off guard.
+Conditions and cooldown: Only when range is below the game's maximum.
+45-second cooldown.
+
+3. Extra Bomb
+Viewer trigger: !extrabomb
+In-game result: The player can place one more bomb than usual for 15 seconds.
+Conditions and cooldown: Only when bomb capacity is below the game's maximum.
+60-second cooldown.
+
+4. Grounded
+Viewer trigger: !grounded
+In-game result: The D-pad is disabled for 2 seconds, freezing the player in
+place. A and B still work.
+Conditions and cooldown: Shared rules apply. 60-second cooldown.

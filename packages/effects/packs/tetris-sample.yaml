@@ -1,0 +1,16 @@
+formatVersion: 1
+packVersion: "1.0.0"
+name: "Tetris Sample Pack"
+description: "Random blocks for the original synthetic block test cartridge."
+hardware: dmg
+romSha256: "c6223a71e8083835554a20af5054ac2a1fe53fc057886350aed078467ecdd7b9"
+effects:
+  - id: random-blocks
+    label: "Random Blocks"
+    description: "Spawns one randomly selected valid piece."
+    cooldown: 3
+    duration: 5
+    guard:
+      type: gameplayActive
+    operation:
+      type: spawnRandomPiece
