@@ -36,6 +36,9 @@ const allowedAddressSchema = z
 
 const leafGuardSchema = z.discriminatedUnion("type", [
   z.strictObject({
+    type: z.literal("gameplayActive"),
+  }),
+  z.strictObject({
     type: z.literal("always"),
   }),
   z.strictObject({
@@ -100,6 +103,9 @@ const buttonMapSchema = z
   });
 
 export const effectOperationSchema = z.discriminatedUnion("type", [
+  z.strictObject({
+    type: z.literal("spawnRandomPiece"),
+  }),
   z.strictObject({
     type: z.literal("write8"),
     address: allowedAddressSchema,
@@ -187,7 +193,7 @@ function checkGuardWramBanks(
   basePath: (string | number)[],
   ctx: z.RefinementCtx,
 ): void {
-  if (guard.type === "always") return;
+  if (guard.type === "always" || guard.type === "gameplayActive") return;
   if (guard.type === "all") {
     guard.conditions.forEach((condition, idx) => {
       checkGuardWramBanks(

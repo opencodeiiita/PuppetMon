@@ -34,11 +34,13 @@ export const ALLOWED_OPERATIONS = [
   "bit8",
   "freeze8",
   "inputRemap",
+  "spawnRandomPiece",
 ] as const;
 export type AllowedOperationType = (typeof ALLOWED_OPERATIONS)[number];
 
 export const ALLOWED_GUARD_TYPES = [
   "always",
+  "gameplayActive",
   "memEquals",
   "memNotEquals",
   "memRange",
