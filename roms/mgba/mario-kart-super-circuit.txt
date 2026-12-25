@@ -1,0 +1,56 @@
+Crowd Control Stream Effect Proposals
+
+Game: Mario Kart: Super Circuit (Game Boy Advance, 2001)  
+Emulator: mGBA  
+Contributor: prakhar81980
+
+These effects are meant to work only while a race is actively going on in Grand Prix, Time Trial, or Quick Run.
+
+They won't trigger during the starting countdown, pause menus, Lakitu rescues, lap-finish animations, or results screens.
+
+1. Banana Mine
+
+Viewer Trigger: '!banana' in chat or an overlay button.
+
+What happens: Three bananas will appear in front of you. You must avoid these or risk being spun around!
+
+Conditions & Cooldowns:
+- Only works while the player is on solid track. It won't work during jumps, while off-road, or when protected by a Star.
+- 45-second global cooldown.
+- 3-minute cooldown per viewer.
+
+2. Lightning Zap
+
+Viewer Trigger: '!zap' in chat or an overlay button.
+
+What happens: Lightning zaps your kart causing it to shrink and slow – for 8 seconds.
+
+Conditions & Cooldowns:
+- Cannot be triggered during the final 20% of Lap 3 or while the player is in last place.
+- Blocked while another speed-altering effect is active.
+- Effects cannot stack.
+- 90-second global cooldown.
+- 5-minute cooldown per viewer.
+
+3. Surprise Boost
+
+Viewer Trigger: '!boost' in chat or an overlay button.
+
+What happens: Provides you with a 2.5 second Mushroom boost – which may prove useful on a straight section. However, activating this just prior to a corner or cliff edge may create problems.
+
+Conditions & Cooldowns:
+- Cannot be triggered while the player is spinning out, shrunk, or already getting a boost from a Mushroom or boost pad.
+- 40-second global cooldown.
+- 3-minute cooldown per viewer.
+
+4. Coin Rescue
+
+Viewer Trigger: Chat vote using '!coins' (needs 3 viewers to vote within 15 seconds) or an overlay button.
+
+What happens: Gives the player 10 coins instantly, improving their top speed and bump resistance. It also prevents the next spin-out for 4 seconds.
+
+Conditions & Cooldowns:
+- Can be triggered during any active lap.
+- Won't work if the player already has 50 or more coins, or is currently in 1st place.
+- 75-second global cooldown.
+- 4-minute cooldown per viewer.
