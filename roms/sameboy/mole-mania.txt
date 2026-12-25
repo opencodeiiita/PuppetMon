@@ -1,0 +1,202 @@
+Game: Mole Mania
+Platform: Game Boy (DMG)
+Release: 1996 (Nintendo, produced by Shigeru Miyamoto)
+Emulator: SameBoy
+Issue: opencodeiiita/PuppetMon #17
+
+================================================================================
+GAMEPLAY OVERVIEW
+================================================================================
+Mole Mania is a top-down action-puzzle game starring Muddy Mole on a quest to
+rescue his family from the farmer Jinbe across eight levels (seven main
+worlds plus Jinbe's Castle). Each puzzle screen features two interconnected
+layers: a surface layer and an underground layer. Muddy can dig holes into soft
+ground (A button) to travel underground, bypass hazards, or ambush enemies, and
+can push, pull, or throw a heavy Black Ball to smash open the room's exit
+gate. Cabbages scattered around rooms can be thrown at enemies or dropped into
+holes (every 5 cabbages dropped down holes restores a quarter-heart), while
+Muddy's health is tracked in quarter-hearts.
+
+================================================================================
+SHARED ACTIVATION AND SAFETY RULES
+================================================================================
+1. Title Screens, Menus, and Maps:
+   All effects are strictly blocked on the title screen, file select screen,
+   world/level selection map, Grandpa Mole's rest areas, and pause or Give-Up
+   menus.
+
+2. Transitions, Cutscenes, and Death States:
+   Effects cannot activate during room-to-room scrolling transitions, surface/
+   underground layer transitions, boss intro/defeat sequences, level-clear
+   fanfares, or Muddy's death/game-over animations.
+
+3. Invalid Activation Handling:
+   If a viewer trigger arrives during a blocked state, the request is cleanly
+   rejected (or queued for up to 3 seconds if only a brief transition is in
+   progress), and the viewer's points/cooldown are refunded with a chat notice.
+
+4. Simultaneous Effects and Cleanup:
+   - Timed control or physics effects (!tremor, !dizzy, !nodig) are mutually
+     exclusive and strictly non-stacking.
+   - All active timed effects immediately expire and restore normal game state
+     if Muddy exits the room, triggers a room reset/Give-Up, or loses all
+     hearts.
+   - No effect may permanently alter save data, 100% cabbage completion flags,
+     or create an unwinnable softlock.
+
+================================================================================
+PROPOSED CROWD CONTROL STREAM EFFECTS
+================================================================================
+
+### 1. Grandpa Mole's Harvest
+
+**Viewer Trigger:**
+Single-viewer command `!harvest` (or Crowd Control channel-point button
+"Grandpa's Harvest").
+
+**In-Game Result:**
+Restores Muddy Mole's health by 1 full heart (4 quarter-hearts), capped at
+Muddy's current maximum heart containers. Plays a brief recovery chime and
+heart-sparkle visual cue. If Muddy is already at full health, awards +200 bonus
+score points instead so the viewer's redemption is never wasted.
+
+**Conditions & Cooldowns:**
+- Allowed states: Active puzzle room or boss battle gameplay while Muddy is
+  alive and controllable (surface or underground).
+- Blocked states: Title screen, file select, level map, Grandpa Mole rest
+  screen, pause/Give-Up menu, room or layer transitions, death animations, and
+  ending cutscenes.
+- Global cooldown: 60 seconds.
+- Per-viewer cooldown: 120 seconds.
+- Duration: Instantaneous.
+- Usage limit: Maximum 2 activations per level.
+- Other restrictions: Cannot revive Muddy after reaching 0 quarter-hearts.
+
+
+### 2. Ball Snatch (Back to Square One)
+
+**Viewer Trigger:**
+Single-viewer command `!snatch` (or Crowd Control button "Ball Snatch").
+
+**In-Game Result:**
+Instantly teleports the room's active Black Ball back to its original room
+starting tile—matching the game's built-in reset behavior when the Black Ball
+falls down a hole—accompanied by a brief flash and audio cue. Muddy's position,
+existing dug holes, and defeated enemies remain unchanged.
+
+**Conditions & Cooldowns:**
+- Allowed states: Active standard puzzle rooms where a Black Ball is present on
+  the surface and not currently held by Muddy or mid-throw.
+- Blocked states: Boss rooms (where no standard exit-gate Black Ball puzzle is
+  active), rooms where the exit gate is already smashed open, while Muddy is
+  holding or throwing the ball, title screen, menus, transitions, and death
+  animations.
+- Global cooldown: 75 seconds.
+- Per-viewer cooldown: 180 seconds.
+- Duration: Instantaneous.
+- Usage limit: Maximum 1 activation per room attempt.
+- Other restrictions: Does not reset the room's cabbage count or lock Muddy out
+  of completing the puzzle.
+
+
+### 3. Tectonic Tremor
+
+**Viewer Trigger:**
+Single-viewer command `!tremor` (or Crowd Control button "Tectonic Tremor").
+
+**In-Game Result:**
+Triggers a 10-second seismic tremor across the room: the viewport shakes
+gently, Muddy's surface movement speed is reduced by 25%, and Muddy's
+underground movement speed is increased by 25%, rewarding players who route
+underneath obstacles. Hole positions, enemy paths, and wall collisions are
+unchanged.
+
+**Conditions & Cooldowns:**
+- Allowed states: Active puzzle room or boss battle gameplay on either the
+  surface or underground layer.
+- Blocked states: Title screen, file select, level map, pause/Give-Up menu,
+  room or layer transition animations, death animations, and cutscenes.
+- Global cooldown: 50 seconds.
+- Per-viewer cooldown: 120 seconds.
+- Duration: 10 seconds (cleanly restores normal movement speeds and camera
+  alignment upon expiration or room exit).
+- Usage limit: Strictly non-stacking; cannot re-trigger while active.
+- Other restrictions: Cannot overlap with `!dizzy`.
+
+
+### 4. Cabbage Barrage
+
+**Viewer Trigger:**
+Community vote: 3 unique viewers typing `!cabbage` in chat within a 20-second
+voting window.
+
+**In-Game Result:**
+Spawns 3 extra throwable cabbages onto open, walkable surface tiles near
+Muddy Mole (never on spikes, water, existing holes, or Muddy's exact tile).
+Muddy can pick up and throw these bonus cabbages at enemies or drop them down
+holes to count toward the 5-cabbage quarter-heart recovery mechanic.
+
+**Conditions & Cooldowns:**
+- Allowed states: Active surface-layer standard puzzle rooms with at least 3
+  open, walkable tiles available.
+- Blocked states: While Muddy is underground, boss rooms, title screen,
+  menus, transitions, death animations, and cutscenes.
+- Global cooldown: 90 seconds.
+- Per-viewer cooldown: 60 seconds per vote participation.
+- Duration: Persists until Muddy clears, exits, or resets the room.
+- Usage limit: Maximum 1 active bonus batch per room (cannot stack).
+- Other restrictions: Bonus cabbages do not alter the level's tracked 20-cabbage
+  100% completion counter.
+
+
+### 5. Dizzy Mole (Mirrored D-Pad)
+
+**Viewer Trigger:**
+Single-viewer command `!dizzy` (or Crowd Control button "Dizzy Mole").
+
+**In-Game Result:**
+Inverts Left/Right and Up/Down D-pad directional inputs for 8 seconds while
+leaving `A` (Dig/Grab), `B` (Pull/Action), and `START` (Pause) completely
+unchanged. Plays a 1-second warning chime and icon flash before the inversion
+takes effect so the streamer can react fairly.
+
+**Conditions & Cooldowns:**
+- Allowed states: Active puzzle room or boss battle gameplay when input-
+  interference effects are enabled by the host.
+- Blocked states: Title screen, file select, level map, pause/Give-Up menu,
+  room or layer transitions, death animations, and boss defeat cutscenes.
+- Global cooldown: 80 seconds.
+- Per-viewer cooldown: 180 seconds.
+- Duration: 8 seconds (automatically restores normal directional controls on
+  expiration, pause, or room exit).
+- Usage limit: Strictly non-stacking; two activations cannot cancel out or
+  extend the timer.
+- Other restrictions: Cannot overlap with `!tremor`.
+
+
+### 6. Jinbe's Heavy Boots (No-Dig Lock)
+
+**Viewer Trigger:**
+Community vote: 4 unique viewers typing `!nodig` in chat within a 25-second
+voting window.
+
+**In-Game Result:**
+Hardens the ground beneath Muddy Mole for 10 seconds, temporarily disabling
+digging new holes on the surface (`A` button dig action is suppressed while on
+solid dirt). Existing holes remain fully usable for entering and exiting the
+underground, and Muddy can still push, pull, and throw the Black Ball and
+cabbages normally.
+
+**Conditions & Cooldowns:**
+- Allowed states: Active standard puzzle room gameplay while Muddy is on the
+  surface layer. (If Muddy is underground when the vote passes, waits up to
+  5 seconds for Muddy to surface; otherwise cancels and refunds cooldown.)
+- Blocked states: Boss rooms, title screen, file select, level map, pause/Give-
+  Up menu, room transitions, death animations, and cutscenes.
+- Global cooldown: 100 seconds.
+- Per-viewer cooldown: 90 seconds per vote participation.
+- Duration: 10 seconds (restores digging immediately upon expiration or room
+  reset).
+- Usage limit: Maximum 1 activation per room attempt; strictly non-stacking.
+- Other restrictions: Cannot prevent Muddy from using existing holes or
+  triggering the Give-Up reset option.
