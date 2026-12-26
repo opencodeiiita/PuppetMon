@@ -1,0 +1,63 @@
+STREAM EFFECT PROPOSALS: POKEMON BLUE (Game Boy, SameBoy)
+Author: lakshanadevi70
+
+=====================================================
+EFFECT 1: CONFUSION CHAOS
+=====================================================
+Viewer Trigger:
+  Chat command !confuse, or the "Confuse Lead" button in the Crowd Control menu.
+
+In-Game Result:
+  The player's active Pokemon becomes confused.
+  It may hurt itself instead of performing its selected move,
+  making battles more challenging for the streamer.
+
+Conditions & Cooldowns:
+  - Only allowed during a battle.
+  - Only if the active Pokemon is not fainted or already confused.
+  - Not allowed on the title screen, in menus, or during dialogue.
+  - Global cooldown: 90 seconds. Per-viewer cooldown: 10 minutes.
+
+=====================================================
+EFFECT 2: ACCURACY DOWN
+=====================================================
+Viewer Trigger:
+  Chat command !accuracy, or the "Accuracy Down" button in the Crowd Control menu.
+
+In-Game Result:
+  The opposing Pokemon's accuracy is reduced by one stage.
+  Its attacks become less reliable, creating an unexpected
+  opportunity for the streamer.
+
+Conditions & Cooldowns:
+  - Only allowed during a battle with an active opposing Pokemon.
+  - Cannot activate if the target's accuracy is already at its minimum stage.
+  - Not allowed on the title screen, in menus, or during dialogue.
+  - Global cooldown: 75 seconds. Per-viewer cooldown: 8 minutes.
+
+=====================================================
+EFFECT 3: PARTY SWITCH SURPRISE
+=====================================================
+Viewer Trigger:
+  Chat command !switch, or the "Party Switch" button in the Crowd Control menu.
+
+In-Game Result:
+  The player's active Pokemon is switched with a randomly
+  selected healthy Pokemon from the party.
+  The streamer must adapt to an unexpected battle matchup.
+
+Conditions & Cooldowns:
+  - Only allowed during trainer battles.
+  - Requires at least one other healthy Pokemon in the party.
+  - Cannot activate while a battle action or switching animation is in progress.
+  - Not allowed on the title screen, in menus, or during dialogue.
+  - Global cooldown: 120 seconds. Per-viewer cooldown: 10 minutes.
+
+=====================================================
+GENERAL NOTES
+=====================================================
+- All effects are proposals for Pokemon Blue.
+- Effects must respect the game's existing battle rules.
+- Invalid triggers should be rejected without changing game state.
+- Cooldowns should prevent repeated viewer spam.
+- No ROM binaries, save files, or extracted game assets are included.
