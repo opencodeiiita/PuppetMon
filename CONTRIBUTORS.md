@@ -65,4 +65,4 @@
 | [@SriRamKunamsetty](https://github.com/SriRamKunamsetty) | Dragonite |
 | [@KeerthanadeviBaskaran](https://github.com/KeerthanadeviBaskaran) | Pikachu |
 | [@Riddhima-prog](https://github.com/Riddhima-prog) | Charizard |
-
+- [@lakshanadevi70](https://github.com/lakshanadevi70) — Favorite Pokémon: Eevee
