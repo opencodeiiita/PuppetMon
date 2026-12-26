@@ -1,0 +1,43 @@
+# Q*bert (Game Boy) - Crowd Control Effects
+Emulator: SameBoy
+Game: Q*bert (Game Boy)
+
+## 1. Enemy Time-Out
+Viewer Trigger:
+Redeem "Enemy Time-Out".
+
+In-Game Result:
+All currently active enemies stop moving for 8 seconds, giving Q*bert time to move safely around the pyramid.
+
+Conditions & Cooldowns:
+Works only during an active level. Does not activate on the title screen or game-over screen. Cooldown: 60 seconds.
+
+## 2. Coily's Rush
+Viewer Trigger:
+Redeem "Coily's Rush".
+
+In-Game Result:
+Coily moves faster than usual for 8 seconds, making it harder for Q*bert to avoid the snake.
+
+Conditions & Cooldowns:
+Works only when Coily is present on the pyramid. If Coily is not active, the effect is skipped. Cooldown: 45 seconds.
+
+## 3. Control Flip
+Viewer Trigger:
+Redeem "Control Flip".
+
+In-Game Result:
+Q*bert's directional controls are temporarily reversed for 10 seconds, making movement across the pyramid more challenging.
+
+Conditions & Cooldowns:
+Works only while Q*bert is alive and the player has control. Normal controls return automatically after the effect ends. Cooldown: 45 seconds.
+
+## 4. Extra Life
+Viewer Trigger:
+Redeem "Extra Life".
+
+In-Game Result:
+Q*bert receives one additional life, allowing the player another chance after losing a life.
+
+Conditions & Cooldowns:
+Works only during an active game. Adds one life, up to the game's maximum life limit. Cooldown: 90 seconds.
