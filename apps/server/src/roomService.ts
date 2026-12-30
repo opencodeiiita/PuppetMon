@@ -1,9 +1,20 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
+import {
+  loadDefaultActionRegistry,
+  type ActionRegistry,
+} from "./actionRegistry.ts";
 import type { RedisClient } from "./redis.ts";
 
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const ROOM_CODE_LENGTH = 6;
 export const DEFAULT_MAX_CODE_ATTEMPTS = 10;
+export const MAX_CHAT_MESSAGE_LENGTH = 500;
+export const MAX_POLL_QUESTION_LENGTH = 200;
+export const MIN_POLL_OPTIONS = 2;
+export const MAX_POLL_OPTIONS = 6;
+export const MAX_POLL_OPTION_LENGTH = 80;
+export const DEFAULT_ACTION_RATE_LIMIT_MAX = 5;
+export const DEFAULT_ACTION_RATE_LIMIT_WINDOW_SECONDS = 10;
 
 const MEMBER_FIELD_PREFIX = "member:";
 
@@ -27,6 +38,46 @@ export interface LeaveRoomResult {
   leftUserId: string;
   closed: boolean;
   room: RoomState | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  code: string;
+  userId: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface PollState {
+  id: string;
+  code: string;
+  createdBy: string;
+  question: string;
+  options: string[];
+  counts: number[];
+  totalVotes: number;
+  createdAt: string;
+}
+
+interface StoredPollRecord {
+  id: string;
+  code: string;
+  createdBy: string;
+  question: string;
+  options: string[];
+  createdAt: string;
+}
+
+export interface CrowdActionReceipt {
+  id: string;
+  code: string;
+  userId: string;
+  actionId: string;
+  label: string;
+  operationType: string;
+  duration: number;
+  cooldown: number;
+  requestedAt: string;
 }
 
 export class RoomServiceError extends Error {
@@ -73,10 +124,79 @@ export class RoomCodeCollisionError extends RoomServiceError {
   }
 }
 
+export class NotRoomMemberError extends RoomServiceError {
+  constructor(roomCode: string, userId: string) {
+    super(
+      `User "${userId}" is not a member of room "${roomCode}"`,
+      403,
+      "NOT_ROOM_MEMBER",
+    );
+  }
+}
+
+export class PollNotFoundError extends RoomServiceError {
+  constructor(roomCode: string, pollId: string) {
+    super(
+      `Poll "${pollId}" was not found in room "${roomCode}"`,
+      404,
+      "POLL_NOT_FOUND",
+    );
+  }
+}
+
+export class PollVoteConflictError extends RoomServiceError {
+  constructor(pollId: string, userId: string) {
+    super(
+      `User "${userId}" has already voted in poll "${pollId}"`,
+      409,
+      "ALREADY_VOTED",
+    );
+  }
+}
+
+export class UnknownActionError extends RoomServiceError {
+  constructor(actionId: string) {
+    super(
+      `Action "${actionId}" is not in the approved server registry`,
+      400,
+      "UNKNOWN_ACTION",
+    );
+  }
+}
+
+export class ActionRateLimitError extends RoomServiceError {
+  readonly retryAfterSeconds: number;
+
+  constructor(limit: number, windowSeconds: number, retryAfterSeconds: number) {
+    super(
+      `Action rate limit exceeded (max ${limit} per ${windowSeconds}s; retry in ${retryAfterSeconds}s)`,
+      429,
+      "RATE_LIMITED",
+    );
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export class ActionCooldownError extends RoomServiceError {
+  readonly retryAfterSeconds: number;
+
+  constructor(actionId: string, retryAfterSeconds: number) {
+    super(
+      `Action "${actionId}" is on cooldown (retry in ${retryAfterSeconds}s)`,
+      429,
+      "COOLDOWN_ACTIVE",
+    );
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
 export interface RoomServiceOptions {
   ttlSeconds: number;
   maxCodeAttempts?: number;
   generateCode?: () => string;
+  actionRegistry?: ActionRegistry;
+  actionRateLimitMax?: number;
+  actionRateLimitWindowSeconds?: number;
 }
 
 function roomKey(code: string): string {
@@ -85,6 +205,26 @@ function roomKey(code: string): string {
 
 function lockKey(code: string): string {
   return `room:lock:${code}`;
+}
+
+function roomPollsKey(code: string): string {
+  return `room:polls:${code}`;
+}
+
+function pollVoteLockKey(code: string, pollId: string, userId: string): string {
+  return `room:poll_vote:${code}:${pollId}:${userId}`;
+}
+
+function pollOptionCountKey(code: string, pollId: string, optionIndex: number): string {
+  return `room:poll_count:${code}:${pollId}:${optionIndex}`;
+}
+
+function actionRateLimitKey(code: string, userId: string): string {
+  return `room:rate:action:${code}:${userId}`;
+}
+
+function actionCooldownKey(code: string, actionId: string): string {
+  return `room:cooldown:action:${code}:${actionId}`;
 }
 
 function memberField(userId: string): string {
@@ -168,12 +308,21 @@ export class RoomService {
   private readonly ttlSeconds: number;
   private readonly maxCodeAttempts: number;
   private readonly codeGenerator: () => string;
+  private readonly actionRegistry: ActionRegistry;
+  private readonly actionRateLimitMax: number;
+  private readonly actionRateLimitWindowSeconds: number;
 
   constructor(redis: RedisClient, options: RoomServiceOptions) {
     this.redis = redis;
     this.ttlSeconds = options.ttlSeconds;
     this.maxCodeAttempts = options.maxCodeAttempts ?? DEFAULT_MAX_CODE_ATTEMPTS;
     this.codeGenerator = options.generateCode ?? generateRoomCode;
+    this.actionRegistry = options.actionRegistry ?? loadDefaultActionRegistry();
+    this.actionRateLimitMax =
+      options.actionRateLimitMax ?? DEFAULT_ACTION_RATE_LIMIT_MAX;
+    this.actionRateLimitWindowSeconds =
+      options.actionRateLimitWindowSeconds ??
+      DEFAULT_ACTION_RATE_LIMIT_WINDOW_SECONDS;
   }
 
   private async refreshExpiry(code: string): Promise<void> {
@@ -181,6 +330,16 @@ export class RoomService {
       this.redis.expire(roomKey(code), this.ttlSeconds),
       this.redis.expire(lockKey(code), this.ttlSeconds),
     ]);
+  }
+
+  private async requireMember(code: string, userId: string): Promise<void> {
+    const hash = await this.redis.hGetAll(roomKey(code));
+    if (Object.keys(hash).length === 0 || !hash.hostId) {
+      throw new RoomNotFoundError(code);
+    }
+    if (!(memberField(userId) in hash)) {
+      throw new NotRoomMemberError(code, userId);
+    }
   }
 
   /** Creates a room with a unique 6-character code, retrying on code collisions. */
@@ -301,6 +460,262 @@ export class RoomService {
       leftUserId: userId,
       closed: false,
       room: parseRoomHash(code, hash, this.ttlSeconds),
+    };
+  }
+
+  /** Validates and creates a chat message from a current room member. */
+  async sendChatMessage(
+    rawCode: string,
+    rawUserId: string,
+    rawText: unknown,
+  ): Promise<ChatMessage> {
+    const code = normalizeRoomCode(rawCode);
+    const userId = validateUserId(rawUserId, "userId");
+    if (typeof rawText !== "string") {
+      throw new RoomValidationError("Chat message text must be a string");
+    }
+    const text = rawText.trim();
+    if (!text) {
+      throw new RoomValidationError("Chat message text must not be empty");
+    }
+    if (text.length > MAX_CHAT_MESSAGE_LENGTH) {
+      throw new RoomValidationError(
+        `Chat message text must be at most ${MAX_CHAT_MESSAGE_LENGTH} characters`,
+      );
+    }
+
+    await this.requireMember(code, userId);
+    await this.refreshExpiry(code);
+
+    return {
+      id: randomUUID(),
+      code,
+      userId,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  /** Validates and persists a room poll created by a current room member. */
+  async createPoll(
+    rawCode: string,
+    rawUserId: string,
+    rawQuestion: unknown,
+    rawOptions: unknown,
+  ): Promise<PollState> {
+    const code = normalizeRoomCode(rawCode);
+    const userId = validateUserId(rawUserId, "userId");
+
+    if (typeof rawQuestion !== "string") {
+      throw new RoomValidationError("Poll question must be a string");
+    }
+    const question = rawQuestion.trim();
+    if (!question) {
+      throw new RoomValidationError("Poll question must not be empty");
+    }
+    if (question.length > MAX_POLL_QUESTION_LENGTH) {
+      throw new RoomValidationError(
+        `Poll question must be at most ${MAX_POLL_QUESTION_LENGTH} characters`,
+      );
+    }
+
+    if (!Array.isArray(rawOptions)) {
+      throw new RoomValidationError("Poll options must be an array");
+    }
+    if (
+      rawOptions.length < MIN_POLL_OPTIONS ||
+      rawOptions.length > MAX_POLL_OPTIONS
+    ) {
+      throw new RoomValidationError(
+        `Poll must have between ${MIN_POLL_OPTIONS} and ${MAX_POLL_OPTIONS} options`,
+      );
+    }
+
+    const seen = new Set<string>();
+    const options: string[] = [];
+    for (const rawOption of rawOptions) {
+      if (typeof rawOption !== "string") {
+        throw new RoomValidationError("Each poll option must be a string");
+      }
+      const option = rawOption.trim();
+      if (!option) {
+        throw new RoomValidationError("Poll options must not be empty");
+      }
+      if (option.length > MAX_POLL_OPTION_LENGTH) {
+        throw new RoomValidationError(
+          `Poll option must be at most ${MAX_POLL_OPTION_LENGTH} characters`,
+        );
+      }
+      const dedupeKey = option.toLowerCase();
+      if (seen.has(dedupeKey)) {
+        throw new RoomValidationError("Poll options must be unique");
+      }
+      seen.add(dedupeKey);
+      options.push(option);
+    }
+
+    await this.requireMember(code, userId);
+
+    const record: StoredPollRecord = {
+      id: randomUUID(),
+      code,
+      createdBy: userId,
+      question,
+      options,
+      createdAt: new Date().toISOString(),
+    };
+
+    await this.redis.hSet(roomPollsKey(code), {
+      [record.id]: JSON.stringify(record),
+    });
+    await Promise.all([
+      this.redis.expire(roomPollsKey(code), this.ttlSeconds),
+      this.refreshExpiry(code),
+    ]);
+
+    return {
+      ...record,
+      counts: options.map(() => 0),
+      totalVotes: 0,
+    };
+  }
+
+  /** Atomically records a single vote for an active room poll from a room member. */
+  async votePoll(
+    rawCode: string,
+    rawUserId: string,
+    rawPollId: unknown,
+    rawOptionIndex: unknown,
+  ): Promise<PollState> {
+    const code = normalizeRoomCode(rawCode);
+    const userId = validateUserId(rawUserId, "userId");
+    if (typeof rawPollId !== "string" || !rawPollId.trim()) {
+      throw new RoomValidationError("pollId must be a non-empty string");
+    }
+    const pollId = rawPollId.trim();
+    if (typeof rawOptionIndex !== "number" || !Number.isInteger(rawOptionIndex)) {
+      throw new RoomValidationError("optionIndex must be an integer");
+    }
+
+    await this.requireMember(code, userId);
+
+    const rawPoll = await this.redis.hGet(roomPollsKey(code), pollId);
+    if (!rawPoll) {
+      throw new PollNotFoundError(code, pollId);
+    }
+
+    const record = JSON.parse(rawPoll) as StoredPollRecord;
+    if (rawOptionIndex < 0 || rawOptionIndex >= record.options.length) {
+      throw new RoomValidationError(
+        `optionIndex must be between 0 and ${record.options.length - 1}`,
+      );
+    }
+
+    const voteClaimed = await this.redis.set(
+      pollVoteLockKey(code, pollId, userId),
+      String(rawOptionIndex),
+      {
+        condition: "NX",
+        expiration: { type: "EX", value: this.ttlSeconds },
+      },
+    );
+    if (voteClaimed !== "OK") {
+      throw new PollVoteConflictError(pollId, userId);
+    }
+
+    const countKey = pollOptionCountKey(code, pollId, rawOptionIndex);
+    await this.redis.incr(countKey);
+    await Promise.all([
+      this.redis.expire(countKey, this.ttlSeconds),
+      this.redis.expire(roomPollsKey(code), this.ttlSeconds),
+      this.refreshExpiry(code),
+    ]);
+
+    const rawCounts = await Promise.all(
+      record.options.map((_option, idx) =>
+        this.redis.get(pollOptionCountKey(code, pollId, idx)),
+      ),
+    );
+    const counts = rawCounts.map((val) => (val ? Number(val) : 0));
+    const totalVotes = counts.reduce((sum, n) => sum + n, 0);
+
+    return {
+      ...record,
+      counts,
+      totalVotes,
+    };
+  }
+
+  /**
+   * Resolves an allowlisted crowd action from the server registry and enforces
+   * per-user rate limits and per-action cooldowns atomically in Redis.
+   */
+  async requestAction(
+    rawCode: string,
+    rawUserId: string,
+    rawActionId: unknown,
+  ): Promise<CrowdActionReceipt> {
+    const code = normalizeRoomCode(rawCode);
+    const userId = validateUserId(rawUserId, "userId");
+    if (typeof rawActionId !== "string" || !rawActionId.trim()) {
+      throw new RoomValidationError("actionId must be a non-empty string");
+    }
+    const actionId = rawActionId.trim();
+    if (actionId.length > 64) {
+      throw new RoomValidationError("actionId must be at most 64 characters");
+    }
+
+    await this.requireMember(code, userId);
+
+    const approved = this.actionRegistry.get(actionId);
+    if (!approved) {
+      throw new UnknownActionError(actionId);
+    }
+
+    const rateKey = actionRateLimitKey(code, userId);
+    const requestCount = await this.redis.incr(rateKey);
+    if (requestCount === 1) {
+      await this.redis.expire(rateKey, this.actionRateLimitWindowSeconds);
+    } else {
+      const existingTtl = await this.redis.ttl(rateKey);
+      if (existingTtl === -1) {
+        await this.redis.expire(rateKey, this.actionRateLimitWindowSeconds);
+      }
+    }
+
+    if (requestCount > this.actionRateLimitMax) {
+      const retryAfter = await this.redis.ttl(rateKey);
+      throw new ActionRateLimitError(
+        this.actionRateLimitMax,
+        this.actionRateLimitWindowSeconds,
+        Math.max(1, retryAfter),
+      );
+    }
+
+    if (approved.cooldown > 0) {
+      const cooldownKey = actionCooldownKey(code, approved.id);
+      const acquired = await this.redis.set(cooldownKey, userId, {
+        condition: "NX",
+        expiration: { type: "EX", value: approved.cooldown },
+      });
+      if (acquired !== "OK") {
+        const retryAfter = await this.redis.ttl(cooldownKey);
+        throw new ActionCooldownError(approved.id, Math.max(1, retryAfter));
+      }
+    }
+
+    await this.refreshExpiry(code);
+
+    return {
+      id: randomUUID(),
+      code,
+      userId,
+      actionId: approved.id,
+      label: approved.label,
+      operationType: approved.operationType,
+      duration: approved.duration,
+      cooldown: approved.cooldown,
+      requestedAt: new Date().toISOString(),
     };
   }
 }

@@ -203,6 +203,8 @@ export class FakeRedisServer {
         }
         return encodeBulkString(entry.value as string);
       }
+      case "INCR":
+        return this.handleIncr(args[1]);
       case "SET":
         return this.handleSet(args.slice(1));
       case "HSET":
@@ -337,5 +339,26 @@ export class FakeRedisServer {
       map.set(field, val);
     }
     return encodeInteger(added);
+  }
+
+  private handleIncr(key: string): Buffer {
+    const entry = this.getEntry(key);
+    if (!entry) {
+      this.store.set(key, { type: "string", value: "1", expiresAtMs: null });
+      return encodeInteger(1);
+    }
+    if (entry.type !== "string") {
+      return encodeError("WRONGTYPE Operation against a key holding the wrong kind of value");
+    }
+    const raw = entry.value as string;
+    if (!/^-?\d+$/.test(raw)) {
+      return encodeError("ERR value is not an integer or out of range");
+    }
+    const next = Number(raw) + 1;
+    if (!Number.isSafeInteger(next)) {
+      return encodeError("ERR value is not an integer or out of range");
+    }
+    entry.value = String(next);
+    return encodeInteger(next);
   }
 }

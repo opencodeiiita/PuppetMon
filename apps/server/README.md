@@ -26,6 +26,8 @@ Environment variables:
 | `REDIS_REQUIRED` | `true` | Fail startup and return `503` on `/ready` if Redis is unavailable |
 | `REDIS_CONNECT_TIMEOUT_MS` | `5000` | Startup Redis connection timeout in milliseconds |
 | `ROOM_TTL_SECONDS` | `7200` | Sliding Redis TTL for active rooms in seconds |
+| `ACTION_RATE_LIMIT_MAX` | `5` | Maximum crowd action requests per user per rate-limit window |
+| `ACTION_RATE_LIMIT_WINDOW_SECONDS` | `10` | Sliding window duration in seconds for per-user action rate limits |
 
 ## Local Commands
 
@@ -60,4 +62,4 @@ By default, `npm --workspace @puppet-mon/server run test` runs against an in-pro
 - `GET /rooms/:code` — Fetch current room state (`hostId`, `members`, `expiresInSeconds`)
 - `POST /rooms/:code/join` — Body: `{ "userId": "..." }` → `200 OK` or `404 ROOM_NOT_FOUND`
 - `POST /rooms/:code/leave` — Body: `{ "userId": "..." }` → removes viewer or closes room if host leaves
-- `WS /ws` — JSON events: `create_room`, `join_room`, `leave_room`
+- `WS /ws` — JSON events: `create_room`, `join_room`, `leave_room`, `chat:send`, `poll:create`, `poll:vote`, `action:request`

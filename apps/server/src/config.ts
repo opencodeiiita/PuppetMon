@@ -10,11 +10,15 @@ export interface ServerConfig {
   redisRequired: boolean;
   redisConnectTimeoutMs: number;
   roomTtlSeconds: number;
+  actionRateLimitMax: number;
+  actionRateLimitWindowSeconds: number;
 }
 
 const DEFAULT_PORT = 3001;
 const DEFAULT_REDIS_CONNECT_TIMEOUT_MS = 5000;
 const DEFAULT_ROOM_TTL_SECONDS = 7200;
+const DEFAULT_ACTION_RATE_LIMIT_MAX = 5;
+const DEFAULT_ACTION_RATE_LIMIT_WINDOW_SECONDS = 10;
 
 function parsePositiveInt(
   rawValue: string | undefined,
@@ -94,6 +98,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
       env.ROOM_TTL_SECONDS,
       DEFAULT_ROOM_TTL_SECONDS,
       "ROOM_TTL_SECONDS",
+    ),
+    actionRateLimitMax: parsePositiveInt(
+      env.ACTION_RATE_LIMIT_MAX,
+      DEFAULT_ACTION_RATE_LIMIT_MAX,
+      "ACTION_RATE_LIMIT_MAX",
+    ),
+    actionRateLimitWindowSeconds: parsePositiveInt(
+      env.ACTION_RATE_LIMIT_WINDOW_SECONDS,
+      DEFAULT_ACTION_RATE_LIMIT_WINDOW_SECONDS,
+      "ACTION_RATE_LIMIT_WINDOW_SECONDS",
     ),
   };
 }

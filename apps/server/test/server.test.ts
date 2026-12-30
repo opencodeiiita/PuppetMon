@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import net from "node:net";
 import test from "node:test";
 import { WebSocket } from "ws";
+import { loadDefaultActionRegistry } from "../src/actionRegistry.ts";
 import { buildApp, startServer } from "../src/app.ts";
 import type { ServerConfig } from "../src/config.ts";
 import { createRedisConnection } from "../src/redis.ts";
 import {
+  MAX_CHAT_MESSAGE_LENGTH,
   RoomCodeCollisionError,
   RoomService,
   type RoomState,
@@ -24,6 +26,8 @@ function makeTestConfig(
     redisRequired: true,
     redisConnectTimeoutMs: 1000,
     roomTtlSeconds: 60,
+    actionRateLimitMax: 5,
+    actionRateLimitWindowSeconds: 10,
     ...overrides,
   };
 }
@@ -329,6 +333,339 @@ test("WebSocket /ws supports create_room, join_room, and leave_room events", asy
     } finally {
       hostWs.close();
       viewerWs.close();
+      await started.stop();
+    }
+  });
+});
+
+test("room members can exchange chat messages, create polls, and vote, while non-members and invalid payloads are rejected", async () => {
+  await withTestRedis(async (redisUrl) => {
+    const config = makeTestConfig(redisUrl);
+    const started = await startServer(config);
+    const wsUrl = started.address.replace(/^http/, "ws") + "/ws";
+
+    const hostWs = new WebSocket(wsUrl);
+    const viewerWs = new WebSocket(wsUrl);
+    const outsiderWs = new WebSocket(wsUrl);
+
+    const nextMessage = (socket: WebSocket): Promise<Record<string, unknown>> =>
+      new Promise((resolve, reject) => {
+        socket.once("message", (data) => {
+          resolve(JSON.parse(data.toString()) as Record<string, unknown>);
+        });
+        socket.once("error", reject);
+      });
+
+    try {
+      await Promise.all([
+        new Promise<void>((resolve) => hostWs.once("open", resolve)),
+        new Promise<void>((resolve) => viewerWs.once("open", resolve)),
+        new Promise<void>((resolve) => outsiderWs.once("open", resolve)),
+      ]);
+
+      const hostCreated = nextMessage(hostWs);
+      hostWs.send(JSON.stringify({ type: "create_room", hostId: "alice" }));
+      const room = (await hostCreated).room as RoomState;
+
+      const viewerJoined = nextMessage(viewerWs);
+      const hostNotified = nextMessage(hostWs);
+      viewerWs.send(
+        JSON.stringify({ type: "join_room", code: room.code, userId: "bob" }),
+      );
+      await Promise.all([viewerJoined, hostNotified]);
+
+      // Exchange chat messages between two members in the same room
+      const hostChatAck = nextMessage(hostWs);
+      const viewerChatRecv = nextMessage(viewerWs);
+      hostWs.send(
+        JSON.stringify({
+          type: "chat:send",
+          code: room.code,
+          userId: "alice",
+          text: "Welcome to Pallet Town!",
+        }),
+      );
+      const [sentAck, recvMsg] = await Promise.all([hostChatAck, viewerChatRecv]);
+      assert.equal(sentAck.type, "chat:sent");
+      assert.equal(recvMsg.type, "chat:message");
+      assert.equal((recvMsg.message as { text: string }).text, "Welcome to Pallet Town!");
+
+      // Non-member socket (even when trying to spoof member userId) is rejected
+      const outsiderChatErr = nextMessage(outsiderWs);
+      outsiderWs.send(
+        JSON.stringify({
+          type: "chat:send",
+          code: room.code,
+          userId: "alice",
+          text: "Unauthorized chat",
+        }),
+      );
+      assert.equal((await outsiderChatErr).code, "NOT_ROOM_MEMBER");
+
+      // Oversized chat payload is rejected
+      const oversizedErr = nextMessage(viewerWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "chat:send",
+          code: room.code,
+          text: "x".repeat(MAX_CHAT_MESSAGE_LENGTH + 1),
+        }),
+      );
+      assert.equal((await oversizedErr).code, "INVALID_INPUT");
+
+      // Poll creation & voting between members
+      const hostPollCreated = nextMessage(hostWs);
+      const viewerPollCreated = nextMessage(viewerWs);
+      hostWs.send(
+        JSON.stringify({
+          type: "poll:create",
+          code: room.code,
+          question: "Starter pick?",
+          options: ["Bulbasaur", "Charmander", "Squirtle"],
+        }),
+      );
+      const [pollHostMsg, pollViewerMsg] = await Promise.all([
+        hostPollCreated,
+        viewerPollCreated,
+      ]);
+      assert.equal(pollHostMsg.type, "poll:created");
+      assert.equal(pollViewerMsg.type, "poll:created");
+      const pollId = (pollViewerMsg.poll as { id: string }).id;
+
+      // Invalid poll payloads rejected
+      const badPollErr = nextMessage(viewerWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "poll:create",
+          code: room.code,
+          question: "Only one option",
+          options: ["Solo"],
+        }),
+      );
+      assert.equal((await badPollErr).code, "INVALID_INPUT");
+
+      // Viewer votes for option 1 (Charmander)
+      const viewerVoteAck = nextMessage(viewerWs);
+      const hostVoteUpdate = nextMessage(hostWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "poll:vote",
+          code: room.code,
+          pollId,
+          optionIndex: 1,
+        }),
+      );
+      const [voteAck, voteBroadcast] = await Promise.all([
+        viewerVoteAck,
+        hostVoteUpdate,
+      ]);
+      assert.equal(voteAck.type, "poll:voted");
+      assert.equal(voteBroadcast.type, "poll:updated");
+      assert.deepEqual((voteBroadcast.poll as { counts: number[] }).counts, [0, 1, 0]);
+
+      // Duplicate vote from same user is rejected
+      const dupVoteErr = nextMessage(viewerWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "poll:vote",
+          code: room.code,
+          pollId,
+          optionIndex: 2,
+        }),
+      );
+      assert.equal((await dupVoteErr).code, "ALREADY_VOTED");
+
+      // Out-of-bounds option index is rejected
+      const badVoteErr = nextMessage(hostWs);
+      hostWs.send(
+        JSON.stringify({
+          type: "poll:vote",
+          code: room.code,
+          pollId,
+          optionIndex: 99,
+        }),
+      );
+      assert.equal((await badVoteErr).code, "INVALID_INPUT");
+
+      // Non-member cannot vote in poll
+      const outsiderVoteErr = nextMessage(outsiderWs);
+      outsiderWs.send(
+        JSON.stringify({
+          type: "poll:vote",
+          code: room.code,
+          pollId,
+          optionIndex: 0,
+        }),
+      );
+      assert.equal((await outsiderVoteErr).code, "NOT_ROOM_MEMBER");
+    } finally {
+      hostWs.close();
+      viewerWs.close();
+      outsiderWs.close();
+      await started.stop();
+    }
+  });
+});
+
+test("action:request resolves approved registry actions, rejects arbitrary code/memory payloads, and atomically enforces rate limits and cooldowns", async () => {
+  await withTestRedis(async (redisUrl) => {
+    const config = makeTestConfig(redisUrl, {
+      actionRateLimitMax: 2,
+      actionRateLimitWindowSeconds: 10,
+    });
+    const started = await startServer(config);
+    const wsUrl = started.address.replace(/^http/, "ws") + "/ws";
+
+    const registry = loadDefaultActionRegistry();
+    assert.ok(registry.get("invert-dpad"));
+    assert.ok(registry.get("boost-wram-counter"));
+    assert.ok(registry.get("random-blocks"));
+
+    const hostWs = new WebSocket(wsUrl);
+    const viewerWs = new WebSocket(wsUrl);
+    const outsiderWs = new WebSocket(wsUrl);
+
+    const nextMessage = (socket: WebSocket): Promise<Record<string, unknown>> =>
+      new Promise((resolve, reject) => {
+        socket.once("message", (data) => {
+          resolve(JSON.parse(data.toString()) as Record<string, unknown>);
+        });
+        socket.once("error", reject);
+      });
+
+    try {
+      await Promise.all([
+        new Promise<void>((resolve) => hostWs.once("open", resolve)),
+        new Promise<void>((resolve) => viewerWs.once("open", resolve)),
+        new Promise<void>((resolve) => outsiderWs.once("open", resolve)),
+      ]);
+
+      const hostCreated = nextMessage(hostWs);
+      hostWs.send(JSON.stringify({ type: "create_room", hostId: "host-1" }));
+      const room = (await hostCreated).room as RoomState;
+
+      const viewerJoined = nextMessage(viewerWs);
+      const hostNotified = nextMessage(hostWs);
+      viewerWs.send(
+        JSON.stringify({ type: "join_room", code: room.code, userId: "viewer-1" }),
+      );
+      await Promise.all([viewerJoined, hostNotified]);
+
+      // Reject non-member action request
+      const outsiderErr = nextMessage(outsiderWs);
+      outsiderWs.send(
+        JSON.stringify({
+          type: "action:request",
+          code: room.code,
+          actionId: "invert-dpad",
+        }),
+      );
+      assert.equal((await outsiderErr).code, "NOT_ROOM_MEMBER");
+
+      // Reject unknown/unlisted actionId
+      const unknownErr = nextMessage(viewerWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "action:request",
+          code: room.code,
+          actionId: "give-999-masterballs",
+        }),
+      );
+      assert.equal((await unknownErr).code, "UNKNOWN_ACTION");
+
+      // Reject client-supplied operations, memory addresses, or code
+      const forbiddenOpErr = nextMessage(viewerWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "action:request",
+          code: room.code,
+          actionId: "invert-dpad",
+          operation: { type: "write8", address: 0x0100, value: 0 },
+        }),
+      );
+      assert.equal((await forbiddenOpErr).code, "FORBIDDEN_ACTION_PAYLOAD");
+
+      const forbiddenAddrErr = nextMessage(viewerWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "action:request",
+          code: room.code,
+          actionId: "invert-dpad",
+          memoryAddress: 0xc000,
+        }),
+      );
+      assert.equal((await forbiddenAddrErr).code, "FORBIDDEN_ACTION_PAYLOAD");
+
+      // Valid allowlisted action resolves from registry and broadcasts to room
+      const viewerActionAccepted = nextMessage(viewerWs);
+      const hostActionQueued = nextMessage(hostWs);
+      viewerWs.send(
+        JSON.stringify({
+          type: "action:request",
+          code: room.code,
+          actionId: "invert-dpad",
+        }),
+      );
+      const [acceptedMsg, queuedMsg] = await Promise.all([
+        viewerActionAccepted,
+        hostActionQueued,
+      ]);
+      assert.equal(acceptedMsg.type, "action:accepted");
+      assert.equal(queuedMsg.type, "action:queued");
+      const receipt = acceptedMsg.action as {
+        actionId: string;
+        operationType: string;
+        cooldown: number;
+      };
+      assert.equal(receipt.actionId, "invert-dpad");
+      assert.equal(receipt.operationType, "inputRemap");
+      assert.equal(receipt.cooldown, 30);
+
+      // Simultaneous requests for the same action cannot bypass Redis cooldown
+      const cooldownRoomService = new RoomService(started.redisHandle.client, {
+        ttlSeconds: 60,
+        actionRateLimitMax: 10,
+        actionRateLimitWindowSeconds: 10,
+      });
+      const concurrentSameAction = await Promise.allSettled(
+        Array.from({ length: 6 }, () =>
+          cooldownRoomService.requestAction(room.code, "host-1", "boost-wram-counter"),
+        ),
+      );
+      const succeededCooldown = concurrentSameAction.filter(
+        (r) => r.status === "fulfilled",
+      );
+      const failedCooldown = concurrentSameAction.filter(
+        (r) => r.status === "rejected",
+      );
+      assert.equal(succeededCooldown.length, 1);
+      assert.equal(failedCooldown.length, 5);
+
+      // Simultaneous distinct action requests cannot bypass per-user rate limit (max=2)
+      const limitedService = new RoomService(started.redisHandle.client, {
+        ttlSeconds: 60,
+        actionRateLimitMax: 2,
+        actionRateLimitWindowSeconds: 10,
+      });
+      const burstRoom = await limitedService.createRoom("burst-host");
+      await limitedService.joinRoom(burstRoom.code, "viewer-burst");
+      const burstResults = await Promise.allSettled([
+        limitedService.requestAction(burstRoom.code, "viewer-burst", "invert-dpad"),
+        limitedService.requestAction(burstRoom.code, "viewer-burst", "freeze-hram-flag"),
+        limitedService.requestAction(burstRoom.code, "viewer-burst", "random-blocks"),
+        limitedService.requestAction(burstRoom.code, "viewer-burst", "boost-wram-counter"),
+      ]);
+      const burstAccepted = burstResults.filter((r) => r.status === "fulfilled");
+      const burstRejected = burstResults.filter((r) => r.status === "rejected");
+      assert.equal(burstAccepted.length, 2);
+      assert.equal(burstRejected.length, 2);
+      for (const rej of burstRejected) {
+        assert.equal((rej.reason as { code: string }).code, "RATE_LIMITED");
+      }
+    } finally {
+      hostWs.close();
+      viewerWs.close();
+      outsiderWs.close();
       await started.stop();
     }
   });

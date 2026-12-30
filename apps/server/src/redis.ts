@@ -17,6 +17,8 @@ export interface RedisClient {
   ping(): Promise<string>;
   set(key: string, value: string, options?: RedisSetOptions): Promise<string | null>;
   get(key: string): Promise<string | null>;
+  incr(key: string): Promise<number>;
+  hGet(key: string, field: string): Promise<string | null>;
   hSet(key: string, values: Record<string, string>): Promise<number>;
   hGetAll(key: string): Promise<Record<string, string>>;
   hDel(key: string, field: string): Promise<number>;
