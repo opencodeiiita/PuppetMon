@@ -1,0 +1,48 @@
+PuppetMon: January progress and ideas note
+Contributor: SK-boolean
+
+IMPLEMENTED SO FAR (merged on main)
+
+- Browser emulator: SameBoy v1.0.5 built to WebAssembly, local ROM loading,
+  canvas rendering, keyboard input and play/pause/reset.
+  apps/web/src/GameScreen.tsx, packages/sameboy-wasm/wrapper.c
+- Saves: battery saves and save states in IndexedDB.
+  apps/web/src/saveStorage.ts
+  https://github.com/opencodeiiita/PuppetMon/pull/136
+- Effect packs: validated YAML packs matched to ROMs by SHA-256.
+  packages/effects/src/schema.ts
+  https://github.com/opencodeiiita/PuppetMon/pull/158
+- Effect scheduling at frame boundaries. The web runtime currently supports
+  input remapping and the random-block sample.
+  packages/effects/src/scheduler.ts, apps/web/src/webEffectRuntime.ts
+  https://github.com/opencodeiiita/PuppetMon/pull/170
+- Rooms: create/join/leave over HTTP and WebSocket, backed by Redis.
+  apps/server/src/roomService.ts
+  https://github.com/opencodeiiita/PuppetMon/pull/178
+- Room chat, polls and allowlisted crowd actions with cooldowns and rate
+  limits (issue #185).
+  apps/server/src/roomInteractionService.ts
+  https://github.com/opencodeiiita/PuppetMon/pull/193
+
+NOT YET IMPLEMENTED (proposed or planned)
+
+- A web client connection to the room server (lobby, chat, polls, actions).
+- Memory-based effects: the pack format has it, but the web runtime can't read or write game memory yet.
+- WebRTC video and audio.
+- CI workflows and Docker Compose.
+- Most game effect ideas under roms/ are just text proposals, not working packs.
+
+JANUARY SUGGESTIONS
+
+1. Tie each room to the host's loaded ROM.
+   Why: Action requests are checked against all approved packs, but the room doesn't know which game is running. Viewers may think an action worked when the host's game can't actually run it. The host should send the ROM hash (not the ROM itself), and only matching actions should be accepted. The host should also tell which actions it supports, because matching ROM alone doesn't mean the web runtime can apply them. shorter
+
+2. Connect one action from viewer to host, then report the result.
+   Why: This will connect the server and emulator parts. Start with invert-dpad on the Summit test pack and show "applied" or "declined" to the viewer, because server accepting an action doesn't mean it actually happened in the game.
+
+3. Give the host control over viewer actions.
+   Why: Before real streams, the host should have a way to pause incoming actions without pausing the game.
+
+4. Run tests, typecheck and lint in GitHub Actions.
+   Why: Many contributors are merging changes, so having CI checks will help catch bugs early. Currently there is no CI workflow.
+
