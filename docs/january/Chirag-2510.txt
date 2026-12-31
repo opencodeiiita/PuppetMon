@@ -1,0 +1,48 @@
+PuppetMon: January progress and ideas note
+Contributor: Chirag-2510
+
+IMPLEMENTED SO FAR (merged on main)
+
+- Browser emulation: SameBoy is integrated into the web app through WebAssembly. The game screen renders frames to a canvas and supports keyboard controls, pause, resume, reset and model selection.
+  Files: apps/web/src/GameScreen.tsx, packages/sameboy-wasm/
+- Local saves: battery-backed save data and save states are stored in IndexedDB and associated with the loaded ROM.
+  File: apps/web/src/saveStorage.ts
+  PR: https://github.com/opencodeiiita/PuppetMon/pull/136
+- Effect packs: YAML effect packs are validated with Zod and matched to ROMs using SHA-256 hashes.
+  File: packages/effects/src/schema.ts
+  PR: https://github.com/opencodeiiita/PuppetMon/pull/158
+- Effect scheduling: effects are scheduled at emulator frame boundaries, with guards, cooldowns and duration handling. The web runtime supports a limited set of effects, so pack support does not mean every effect is executable yet.
+  Files: packages/effects/src/scheduler.ts, apps/web/src/webEffectRuntime.ts
+  PR: https://github.com/opencodeiiita/PuppetMon/pull/170
+- Room service: rooms can be created, joined and left through the server, with Redis-backed room state, member roles and expiry.
+  File: apps/server/src/roomService.ts
+  PR: https://github.com/opencodeiiita/PuppetMon/pull/178
+- Room interactions: the server supports validated chat messages, polls and allowlisted crowd-action requests. Action requests are protected with Redis cooldowns and per-user rate limits; arbitrary code or memory payloads are rejected.
+  File: apps/server/src/roomInteractionService.ts
+  PR: https://github.com/opencodeiiita/PuppetMon/pull/193
+  Related issue: https://github.com/opencodeiiita/PuppetMon/issues/185
+
+NOT YET IMPLEMENTED / STILL PLANNED
+
+- A complete web UI that connects hosts and viewers to the room service for presence, chat, polls and crowd actions.
+- End-to-end delivery of accepted viewer actions to the running emulator and confirmation that an action was actually applied.
+- Runtime support for all memory-based effects described by the effect-pack format.
+- WebRTC video/audio streaming.
+- A complete local development and deployment workflow using Docker Compose and automated CI.
+- Most game-specific ideas under roms/ are proposals; they should not be treated as implemented effects.
+
+JANUARY SUGGESTIONS
+
+1. Add room presence and reconnect support.
+   Show the current host and viewers, handle disconnects and reconnects, and keep the displayed member list in sync with Redis. This would make room membership understandable to both hosts and viewers.
+
+2. Add reliable room event delivery.
+   Give chat, poll and action events stable IDs or sequence numbers and define how clients catch up after reconnecting. This reduces missing or duplicated updates when a WebSocket connection drops.
+
+3. Build integration tests for a complete room interaction.
+   Test a viewer joining a room, sending chat, voting in a poll and requesting an approved action, including invalid membership, duplicate votes, cooldown and rate-limit cases. This will protect the server behavior as the browser client is connected.
+
+4. Add operational visibility for room failures.
+   Use structured logs and consistent error codes for expired rooms, rejected actions, Redis failures and reconnect problems. This will make debugging live sessions easier without logging ROM contents or sensitive user data.
+
+These are suggestions for future work, not claims that the features are already implemented.
