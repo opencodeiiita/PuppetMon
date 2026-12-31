@@ -1,0 +1,77 @@
+# January Contribution Plan — Lakshana Devi
+
+## 1. Implemented So Far
+
+The following contributions have been completed and merged into PuppetMon:
+
+### 1.1 Contributor Profile
+- **PR:** https://github.com/opencodeiiita/PuppetMon/pull/175
+- Added my contributor information to the project.
+- Added my GitHub username: lakshanadevi70.
+- Added my favourite Pokémon: Eevee.
+
+### 1.2 Pokémon Blue Crowd Control Proposal
+- **File:** `roms/sameboy/pokemon-blue.txt`
+- Added a proposal for Pokémon Blue stream effects.
+- Documented ideas for introducing interactive viewer experiences during gameplay.
+- This contribution is a proposal for future Crowd Control functionality, not a completed implementation of those effects.
+
+These contributions helped me understand the PuppetMon project structure and contribute to its documentation and game-specific ideas.
+
+## 2. Suggestions for January
+
+Based on the existing project structure and my contributions, I suggest the following improvements for January.
+
+### 2.1 Improve Game-Specific Crowd Control Effects
+
+**Suggested improvements:**
+- Explore more interactive effects for supported Game Boy games.
+- Define clear triggers and expected in-game behavior for each effect.
+- Document effect conditions, cooldowns and limitations.
+- Test proposed effects before considering them ready for implementation.
+
+**Why it matters:** Well-documented effects can help contributors understand how to introduce interactive gameplay experiences.
+
+### 2.2 Improve Emulator Integration
+
+**Suggested improvements:**
+- Improve the integration between the emulator and the browser interface.
+- Test ROM loading and gameplay compatibility.
+- Identify potential issues with emulator performance.
+- Improve error handling when loading unsupported or invalid ROM files.
+
+**Why it matters:** Reliable emulator integration is essential for providing a smooth gameplay experience.
+
+### 2.3 Develop Viewer Interaction Features
+
+**Suggested improvements:**
+- Explore ways for viewers to suggest game actions.
+- Design a simple interface for selecting available effects.
+- Consider validation and cooldown mechanisms for effect requests.
+- Provide clear feedback when an effect is activated or unavailable.
+
+**Why it matters:** Viewer interactions are an important part of PuppetMon's interactive streaming concept.
+
+### 2.4 Improve Documentation and Testing
+
+**Suggested improvements:**
+- Add clear documentation for new contributors.
+- Provide examples of game-specific effect proposals.
+- Test emulator and effect-related functionality.
+- Document known issues and possible improvements.
+
+**Why it matters:** Better documentation and testing make the project easier to maintain and contribute to.
+
+## 3. January Focus
+
+My proposed focus for January is to explore game-specific Crowd Control effects, improve emulator integration, understand viewer interaction workflows and contribute to better project documentation.
+
+I would particularly like to contribute to testing and documenting interactive gameplay features.
+
+These are proposed improvements for future development, not claims of completed implementation.
+
+
+Summary
+Added my January contribution progress and ideas report.
+
+The report covers my merged contributor profile and Pokémon Blue stream-effect proposal, along with suggested January priorities for Crowd Control effects, emulator integration, viewer interactions, documentation and testing.
