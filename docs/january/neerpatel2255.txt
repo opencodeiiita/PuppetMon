@@ -1,0 +1,37 @@
+
+PuppetMon - January Progress and Suggestions
+
+Name: Neer Patel
+GitHub: neerpatel2255
+College: VIT Chennai
+
+1. Implemented So Far
+
+- The SameBoy emulator has been integrated with the browser using WebAssembly. Users can select and load Game Boy and Game Boy Color ROM files locally.
+  Reference: docs/wasm-development.md
+
+- The web application supports local battery saves and save states using IndexedDB. Saves are associated with the ROM's SHA-256 hash.
+  Reference: apps/web/src/saveStorage.ts
+
+- The effect system includes YAML effect packs, ROM compatibility checks, effect durations and cooldowns.
+  Reference: https://github.com/opencodeiiita/PuppetMon/pull/170
+
+- The Fastify server supports room creation, joining and leaving, along with Redis-based room management.
+  Reference: https://github.com/opencodeiiita/PuppetMon/pull/178
+
+- Server-side room chat, polls and protected crowd action requests have also been merged.
+  Reference: https://github.com/opencodeiiita/PuppetMon/pull/193
+
+The community has submitted several game-specific effect proposals, including my previous Pac-Man contribution. These are proposals and should not be considered fully implemented gameplay features.
+
+2. January Suggestions
+
+- Connect the browser interface to the room server so users can create and join rooms, chat and vote from the application.
+
+- Display the status and remaining cooldown of viewer actions. This would help viewers understand when they can trigger another effect.
+
+- Add an option to export and import local battery saves, with ROM compatibility validation. This would help users keep backups when changing browsers or devices.
+
+- Add integration tests for viewer disconnections, reconnections and duplicate action requests to improve multiplayer reliability.
+
+These improvements are proposed for January and are not claimed as completed features.
