@@ -1,0 +1,38 @@
+PuppetMon — January Progress & Ideas Note
+Contributor: PRAVIN-952006
+
+1. Implemented So Far (Merged on main)
+
+- Web emulator frontend (apps/web):
+  Vite + TypeScript browser app with local ROM loading, GameScreen rendering, and Playwright tests (apps/web/rom.spec.mjs, screen.spec.mjs, effects.spec.mjs, random-blocks.spec.mjs).
+- SameBoy WASM bridge (packages/sameboy-wasm, docs/wasm-development.md):
+  C wrapper (packages/sameboy-wasm/wrapper.c) and TypeScript definitions (packages/sameboy-wasm/index.d.ts) connecting the SameBoy core to the browser.
+- Crowd Control effects package (packages/effects):
+  Modular effect definitions, packs, and unit tests under packages/effects/src, packages/effects/packs, and packages/effects/test.
+- Multiplayer room server (apps/server):
+  Express + WebSocket + Redis-backed room creation, joining, leaving, room chat, live polls, and protected crowd actions with cooldown/rate-limit enforcement (apps/server/src/roomService.ts, roomInteractionService.ts, actionRegistry.ts; merged in PR #193 for #185).
+- Documentation and game effect catalogs (docs/gameboy/, roms/sameboy/, roms/mgba/, roms/joyboy/):
+  Contributor deep dives on Game Boy / SameBoy internals (including docs/gameboy/PRAVIN-952006.md) and game-specific Crowd Control effect ideas across classic titles.
+
+2. In Progress / Proposed (Not Yet Merged)
+
+- Connecting the apps/web frontend UI directly to the apps/server multiplayer room, chat, poll, and crowd-action WebSocket endpoints.
+- Live host-to-viewer screen streaming and real-time execution of server-approved crowd actions inside the host's SameBoy WASM runtime.
+- Ongoing contributor January notes under docs/january/ (open PRs for issue #186).
+
+3. January Suggestions
+
+1) Wire apps/web to the multiplayer backend (rooms, chat, polls, crowd actions)
+   Reason: The server already handles rooms, chat, polls, and protected crowd actions (PR #193), so adding a host/viewer room panel in apps/web will connect the backend and frontend into a real playable multiplayer flow.
+
+2) Execute approved crowd actions inside the host emulator via packages/effects
+   Reason: Bridging WebSocket crowd-action events straight into packages/effects and sameboy-wasm (with a small on-screen toast showing who triggered what) turns the action registry into live gameplay interaction.
+
+3) Add disconnect, reconnect, and stale-room cleanup
+   Reason: Handling dropped WebSockets with heartbeat/TTL cleanup and seamless viewer reconnects will prevent ghost room members in Redis and keep long sessions stable.
+
+4) Give hosts effect toggles and safety controls
+   Reason: Letting a host pause crowd actions, disable specific effects, or tune cooldowns prevents soft-locks during tricky sections while keeping viewer participation fun.
+
+5) Add end-to-end host + viewer integration tests
+   Reason: Pairing Playwright browser tests in apps/web with server tests in apps/server/test to verify room creation, joining, voting, and triggering an effect will catch regressions as January features grow.
