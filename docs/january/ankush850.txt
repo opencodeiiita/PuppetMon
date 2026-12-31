@@ -1,0 +1,81 @@
+PuppetMon - January Progress & Suggestions Note
+Contributor: @ankush850
+Issue: #186 (Beginning of January!)
+
+1. IMPLEMENTED SO FAR (MERGED ON MAIN)
+
+- Monorepo setup (package.json, README.md):
+  npm workspaces for apps/web, apps/server, packages/sameboy-wasm, and
+  packages/effects on Node.js >=22.12.0 with TypeScript, Vite, React 19,
+  and oxlint.
+
+- SameBoy Wasm core & browser emulator (packages/sameboy-wasm/wrapper.c,
+  docs/wasm-development.md, apps/web/src/GameScreen.tsx,
+  apps/web/src/saveStorage.ts):
+  SameBoy v1.0.5 compiled with Emscripten (PR #104), local .gb/.gbc ROM
+  loader with header/checksum validation (PR #112), canvas rendering and
+  keyboard input (PR #117), play/pause/reset controls and model detection
+  (PR #123), and IndexedDB battery saves/save states (PR #136).
+
+- Guarded effect system & scheduler (packages/effects/,
+  apps/web/src/webEffectRuntime.ts, apps/web/src/effectPacks.ts):
+  YAML effect pack parsing/validation and ROM matching (PR #158), plus
+  frame-boundary EffectScheduler and Playwright tests for inputRemap and
+  spawnRandomPiece using tetris-sample.yaml (PR #170).
+
+- Room & interaction server (apps/server/src/app.ts, roomService.ts,
+  roomInteractionService.ts, actionRegistry.ts, apps/server/README.md):
+  Fastify HTTP + /ws server with /health and /ready probes, Redis-backed
+  6-character room create/join/leave with TTL (PR #178), and room chat
+  (chat:send), polls (poll:create, poll:vote), and allowlisted
+  action:request with atomic Redis Lua cooldowns and per-user rate limits
+  (PR #193). Tests use an in-process fake Redis server.
+
+- Community docs & proposals:
+  CONTRIBUTORS.md, docs/gameboy/*.md (Issue #54), and game-specific
+  text proposals under roms/sameboy/, roms/mgba/, and roms/joyboy/
+  (Issue #17).
+
+2. IN PROGRESS / NOT YET IMPLEMENTED
+
+- Frontend-to-server integration: apps/web runs standalone with local ROMs
+  and has no room lobby UI or WebSocket client yet, so action:accepted
+  events from apps/server are not wired into EffectScheduler.
+- Safe memory read/write bridge: WebEffectRuntime.readByte() currently
+  returns undefined, and wrapper.c has no WRAM/HRAM read/write exports,
+  so only inputRemap and spawnRandomPiece run in-browser right now.
+- WebRTC live video/audio streaming and SameBoy APU audio output (planned
+  in README.md; apu.c is compiled, but no audio buffer is exported yet).
+- Root workspace scripts, Docker Compose setup, and GitHub Actions CI
+  workflows (listed as planned in README.md).
+- Other contributor notes for Issue #186 are currently open as PRs
+  #196, #197, and #198.
+
+3. JANUARY SUGGESTIONS
+
+1) Connect apps/web to apps/server with a minimal room lobby & WebSocket
+   client.
+   Reason: Both halves already work separately (PRs #170, #178, #193).
+   Forwarding action:accepted events into the host's EffectScheduler with
+   an opt-in toggle turns them into an end-to-end crowd-control loop.
+
+2) Add an allowlisted WRAM/HRAM read/write bridge in
+   packages/sameboy-wasm/wrapper.c and apps/web/src/webEffectRuntime.ts.
+   Reason: Unlocks memory guards and operations defined in
+   packages/effects while keeping ROM, OAM, and MMIO protected.
+
+3) Clean up WebSocket disconnect and emulator frame-loop edge cases.
+   Reason: ws.on("close") in apps/server/src/app.ts only removes the
+   socket from in-memory maps without updating Redis membership or
+   notifying peers, and draw() in apps/web/src/GameScreen.tsx returns
+   silently when core._sb_frame(handle) returns 0 instead of surfacing
+   an error.
+
+4) Add GitHub Actions CI, Docker Compose (for Redis + server), and root
+   test/lint/typecheck scripts in package.json.
+   Reason: Makes local setup faster and catches cross-workspace
+   regressions automatically on every PR.
+
+5) Start WebRTC signaling over /ws and expose SameBoy APU audio output.
+   Reason: Live video and audio let viewers time crowd actions against
+   the host's run instead of playing blind.
