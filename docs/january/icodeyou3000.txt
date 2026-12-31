@@ -1,0 +1,51 @@
+January Project Progress and Suggestions — Anuj Kumar (icodeyou3000)
+
+1. Implemented So Far (Merged)
+
+- Emulator Core (packages/sameboy-wasm/):
+  - Integrated the SameBoy C core compiled to WebAssembly via Emscripten (wrapper.c, index.d.ts) to run Game Boy and Game Boy Color ROMs in the browser.
+
+- Browser Client (apps/web/):
+  - Built the React + Vite frontend with GameScreen.tsx for running ROMs locally.
+  - Added local browser save persistence using IndexedDB (src/saveStorage.ts) so ROMs and save files stay on the user's device.
+  - Added local YAML effect pack loading and runtime execution (src/effectPacks.ts, src/webEffectRuntime.ts), along with Playwright browser tests (*.spec.mjs).
+
+- Effect Pack System (packages/effects/):
+  - Implemented Zod schema validation, allowlist checks, a registry, and frame-boundary scheduling (src/schema.ts, src/allowlist.ts, src/registry.ts, src/scheduler.ts, src/randomBlocks.ts).
+  - Added sample effect packs (packs/tetris-sample.yaml, packs/summit-demo.yaml) and unit tests in packages/effects/test/.
+
+- Room & Interaction Server (apps/server/):
+  - Set up the Fastify + WebSocket + Redis server (src/app.ts, src/roomService.ts, src/redis.ts) for room creation, joining, and leaving.
+  - Added room chat, polls, and protected crowd actions (src/roomInteractionService.ts, src/actionRegistry.ts — PR #193).
+
+- Documentation & Game Proposals (docs/gameboy/, roms/):
+  - Added Game Boy architecture/SameBoy notes in docs/gameboy/ and text-only crowd-control effect proposals under roms/sameboy/, roms/mgba/, and roms/joyboy/.
+
+2. Still In Progress / Proposed (Not Yet Complete)
+
+- Frontend-to-backend room wiring: apps/web currently runs ROMs and effects locally and is not yet connected to apps/server WebSocket rooms.
+- Live video/audio streaming: WebRTC streaming (with WebSocket signaling) is planned in README.md but not yet implemented.
+- End-to-end multiplayer crowd control: Connecting viewer effect requests in the UI through server validation/Redis cooldowns to the host's emulator.
+- Disconnect/reconnection cleanup: Automatically cleaning up stale room memberships in Redis when WebSocket clients drop unexpectedly.
+
+3. Suggestions for January
+
+1) Connect the Web Client to the Room Server
+- Wire apps/web to apps/server REST and WebSocket endpoints so hosts can create rooms and viewers can join with a room code.
+- Why: Both the local emulator UI and the room backend already exist separately; connecting them unlocks the core multiplayer experience.
+
+2) End-to-End Viewer Crowd-Control Flow
+- Allow viewers in a room to trigger allowlisted effects that are validated by actionRegistry.ts and roomInteractionService.ts (with Redis cooldowns and host approval) and applied on the host's emulator via webEffectRuntime.ts.
+- Why: Turns the existing local effect packs into real audience-driven gameplay.
+
+3) Add WebRTC Video & Audio Streaming
+- Stream the host's emulator canvas and audio to room viewers over WebRTC using the existing WebSocket connection for signaling.
+- Why: Viewers need to see and hear the live run in real time to react with chat, polls, and effects.
+
+4) Improve Disconnect & Reconnection Handling in Redis
+- Clean up stale room/participant entries in Redis on unexpected disconnects and support clean rejoining without duplicate memberships.
+- Why: Prevents broken room states when users refresh or lose network connectivity.
+
+5) Add Two-Tab End-to-End Tests (Host + Viewer)
+- Extend the Playwright test suite to test a host and viewer in the same room (joining, chat/polls, and triggering an effect).
+- Why: Catches integration bugs across apps/web and apps/server early as multiplayer features are added.
