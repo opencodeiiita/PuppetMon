@@ -1,0 +1,34 @@
+PuppetMon: January progress and ideas
+Contributor: @Ohyesabhi28 (issue #186)
+Checked against main at cea1798. Drafted with help from Claude Code.
+
+IMPLEMENTED SO FAR (merged)
+- Browser emulator: SameBoy compiled to WebAssembly, local .gb/.gbc ROM
+  loading, play/pause/reset and keyboard input (apps/web/src/GameScreen.tsx,
+  packages/sameboy-wasm).
+- Saves: battery RAM and save states kept in IndexedDB
+  (apps/web/src/saveStorage.ts).
+- Effect packs: YAML schema, memory allowlist, frame-boundary scheduler and
+  sample packs (packages/effects).
+- Room server: Fastify and WebSocket rooms backed by Redis (#174), then room
+  chat, polls and protected crowd actions with cooldowns (#185), in
+  apps/server.
+
+NOT DONE YET
+- The web app does not connect to the room server, so viewers have no screen
+  to join a room, chat or vote from.
+- Effects that read or write game memory are not available:
+  WebEffectRuntime.readByte() returns undefined on purpose.
+- Live video and audio (WebRTC) are described in the README only.
+
+JANUARY SUGGESTIONS
+1. Add continuous integration. The repository has no workflow under .github,
+   so tests, type checks and lint run only if a contributor remembers to.
+2. Have the server load effect packs through packages/effects. Its
+   actionRegistry.ts parses the YAML by hand, so the server and the web app
+   could disagree about what a valid pack is.
+3. Build the smallest viewer page: join a room by code, send a chat message,
+   vote in a poll. It would connect the two halves of the project before any
+   video work starts.
+4. Then add a restricted memory read/write bridge to SameBoy, limited to the
+   existing allowlist, so memory effects can run.
