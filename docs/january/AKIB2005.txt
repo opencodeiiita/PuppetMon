@@ -1,0 +1,52 @@
+PuppetMon — January Progress & Suggestions Note (AKIB2005)
+=================================================================
+
+1. Implemented So Far (Merged on main)
+--------------------------------------
+- Monorepo & SameBoy WASM Core (`package.json`, `packages/sameboy`, `packages/sameboy-wasm`):
+  npm workspaces connect `apps/web`, `apps/server`, `packages/sameboy-wasm`, and `packages/effects`. SameBoy v1.0.5 is pinned as a submodule and compiled to WebAssembly (`wrapper.c`, `wasm-spike/build.rsp`, `docs/wasm-development.md`) with exports for console lifecycle, ROM loading, frame stepping, joypad input, battery saves, and save states.
+- Browser Client & Save Persistence (`apps/web/`, PRs #112, #117, #123, #136):
+  Includes `.gb`/`.gbc` ROM validation (`main.tsx`), HTML5 Canvas rendering and keyboard input, Play/Pause/Reset controls with DMG/CGB model selection (`GameScreen.tsx`), IndexedDB battery/save-state persistence keyed by ROM SHA-256 (`saveStorage.ts`), and Playwright tests (`apps/web/*.spec.mjs`).
+- Validated Effect System & Scheduler (`packages/effects/`, `apps/web/src/webEffectRuntime.ts`, PRs #158, #170):
+  Provides Zod YAML validation (`schema.ts`), WRAM (`0xC000-0xDFFF`) and HRAM (`0xFF80-0xFFFE`) allowlists (`allowlist.ts`), ROM SHA-256 pack matching (`registry.ts`, `effectPacks.ts`), frame-boundary `EffectScheduler` (`scheduler.ts`), sample packs (`summit-demo.yaml`, `tetris-sample.yaml`), and unit tests. Locally, `WebEffectRuntime` executes `inputRemap` and synthetic `spawnRandomPiece`.
+- Room, Chat, Poll & Guarded Action Backend (`apps/server/`, PRs #178 & #193 / Issue #185):
+  Fastify + Redis server with `/health` and `/ready` probes, REST room lifecycle (`POST /rooms`, `GET /rooms/:code`, `POST /rooms/:code/join`, `POST /rooms/:code/leave`), and `WS /ws` handlers for `create_room`, `join_room`, `leave_room`, `chat:send`, `poll:create`, `poll:vote`, and allowlisted `action:request` events backed by `actionRegistry.ts` and atomic Redis Lua cooldown/rate limiting (`roomInteractionService.ts`), tested via an in-process fake Redis server (`fakeRedisServer.ts`).
+- Community Docs & Proposals (`docs/gameboy/`, `roms/`):
+  Merged Game Boy architecture breakdowns (#54) and text-only stream effect proposals across `roms/sameboy/`, `roms/mgba/`, and `roms/joyboy/` (including `roms/sameboy/donkey-kong.txt` from PR #63).
+
+2. In Progress / Proposed (Not Implemented on main Yet)
+-------------------------------------------------------
+- Frontend Room Lobby & Live Effect Dispatch (`apps/web`):
+  `apps/web` runs solely as a single-player local ROM runner (`RomPicker` -> `GameScreen`), with no WebSocket client, room lobby UI, chat/poll UI, or host approval/pause controls for incoming `action:request` events.
+- Room-Scoped Pack Binding (`apps/server/src/actionRegistry.ts` & `roomService.ts`):
+  `actionRegistry.ts` loads approved actions globally from `packages/effects/packs/*.yaml`, while rooms do not yet bind to the host's loaded `romSha256` or return host execution acknowledgements to viewers.
+- Bounded SameBoy Memory Bridge (`packages/sameboy-wasm/index.d.ts`, `WebEffectRuntime`):
+  `WebEffectRuntime.readByte()` returns `undefined` because `wrapper.c` does not export memory read/write functions yet, leaving `add8`, `freeze8`, `memRange`, and `memNotEquals` in `summit-demo.yaml` unexecutable in-browser.
+- WebRTC Video/Audio Streaming & SameBoy Audio Output:
+  `apu.c` is already compiled in `wasm-spike/build.rsp`, but audio sample export, WebRTC media tracks, and SDP/ICE signaling over `/ws` are still unimplemented.
+- Root CI, Workspace Scripts & Docker Compose:
+  No `.github/workflows` CI workflow, `docker-compose.yml`, or root `package.json` `test`/`lint`/`typecheck` scripts exist on `main` yet.
+- Pending Issue #186 PRs:
+  Other contributor January notes for Issue #186 remain open as unmerged PRs.
+
+3. January Suggestions
+----------------------
+1. Wire `apps/web` to `apps/server` Rooms with ROM-Scoped Action Validation:
+   Add a Host/Viewer room panel beside `GameScreen.tsx` connected to `WS /ws`, track the host's active `romSha256` in room state, and support host pause/cancel controls plus viewer ack feedback.
+   Reason: PR #193 and `EffectScheduler` are already merged; connecting them with ROM-hash scoping prevents invalid pack requests and completes the core Crowd Control loop.
+
+2. Expose an Allowlisted Memory API in `packages/sameboy-wasm/wrapper.c`:
+   Add bounded WRAM/HRAM read/write exports enforced against `packages/effects/src/allowlist.ts`, and implement `readByte`, `add8`, and `freeze8` in `WebEffectRuntime`.
+   Reason: Unlocks `summit-demo.yaml` and future real-game YAML packs in the browser without exposing ROM, MMIO, or OAM memory.
+
+3. Harden WebSocket Disconnects & Action Idempotency in `apps/server`:
+   Update `ws.on("close")` in `apps/server/src/app.ts` to reconcile Redis room membership (clean removal or reconnect grace window) and support idempotent request IDs on `action:request`.
+   Reason: Currently closing a socket only clears in-memory maps, which can leave stale members in Redis or cause duplicate/lost effects on flaky connections.
+
+4. Add SameBoy Audio Export & WebRTC Signaling over `/ws`:
+   Expose an audio sample buffer from `apu.c` alongside canvas capture, and relay WebRTC `offer`/`answer`/`ice_candidate` messages in `apps/server`.
+   Reason: Live video and audio let viewers time chat, polls, and effects to real gameplay instead of playing blind.
+
+5. Add Root Workspace Scripts, `docker-compose.yml`, & GitHub Actions CI + Two-Tab E2E Test:
+   Add root `test`/`typecheck`/`lint` scripts, a Redis Compose setup, CI checks validating tests and `packages/effects/packs/*.yaml`, and a two-tab Playwright test (host + viewer) using the synthetic test cartridge.
+   Reason: Catches regressions automatically on every PR and verifies multiplayer interactions end-to-end without copyrighted ROMs.
