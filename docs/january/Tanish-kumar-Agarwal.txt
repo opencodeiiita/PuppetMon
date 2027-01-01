@@ -1,0 +1,73 @@
+PuppetMon - January note
+Tanish-kumar-Agarwal | Issue #186
+
+Based on reading the code on main at cea1798, not on a test run.
+
+
+1. IMPLEMENTED SO FAR (merged)
+
+Game in the browser
+- Load a Game Boy ROM from your own device, play it with the keyboard, and keep
+  battery saves and save states in IndexedDB.
+  apps/web/src/GameScreen.tsx, apps/web/src/saveStorage.ts
+
+Effects
+- YAML effect packs are validated and matched to a ROM by its hash. The
+  scheduler handles cooldown and duration.
+  packages/effects/src/schema.ts, packages/effects/src/scheduler.ts (PR #170)
+- In the browser only button remapping and Random Blocks can run today, and
+  Random Blocks works only on the sample test cartridge.
+  apps/web/src/webEffectRuntime.ts
+
+Rooms and crowd features (server side)
+- Create, join and leave rooms with a 6-character code, stored in Redis.
+  apps/server/src/roomService.ts (PR #178)
+- Chat, polls with one vote per user ID, and approved actions with a cooldown
+  and a limit of 5 per user per minute.
+  apps/server/src/roomInteractionService.ts (PR #193, issue #185)
+
+
+2. NOT DONE YET
+
+- apps/web never connects to apps/server, so there is no lobby, chat or voting
+  screen, and a viewer cannot affect a real game yet.
+- The server broadcasts "action:accepted", but nothing in the web app listens
+  for it.
+- A poll has no closing time and its result does not trigger anything.
+- Memory effects such as write8 and freeze8 pass validation but do not run in
+  the browser.
+- WebRTC video is planned in the README only.
+
+
+3. JANUARY SUGGESTIONS (all proposed)
+
+1) Get one viewer button working from start to finish.
+   Viewer joins with a code, presses Random Blocks, the host's game receives it
+   and the viewer sees whether it was applied. Use the sample cartridge.
+   Why first: both halves exist but have never met. One working button will show
+   what is missing before we build more screens.
+
+2) Give the host a secret token.
+   The server trusts whatever userId it is sent. GET /rooms/:code returns the
+   hostId, and POST /rooms/:code/leave with that ID closes the room. So anyone
+   who has the room code can end the stream for everyone. createRoom could
+   return a random token that only the host gets, and host actions would need it.
+   Why: pause, mute and kick mean nothing if a viewer can pretend to be the host.
+
+3) Use short voting rounds for big effects.
+   Right now the first valid request wins and everyone else hits the cooldown.
+   In a room of 1,000 people that rewards the fastest connection, not the crowd.
+   I would keep instant requests for small effects, and for big ones run a
+   20 second vote between 3 approved actions. The top choice runs, a tie is
+   picked at random, and nothing runs if very few people voted.
+   Why: everyone gets a say, and the countdown gives viewers a reason to stay.
+
+4) Give the host a pause button, mute and kick, and slow down fake accounts.
+   Pause should stop new effects without stopping the game. New joiners could
+   wait 60 seconds before their vote counts, and the host could lock the room.
+   Why: the 5 per minute limit is tied to userId, so a troll can reset it by
+   joining with a new name. The wait will not stop everyone, but it makes
+   spamming slower and gives the host time to react.
+
+Order: 1 and 2 together, then 4, then 3. Voting is the fun part, but it needs a
+working connection and a host who is really in control.
