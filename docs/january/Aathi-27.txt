@@ -1,0 +1,21 @@
+January contribution plan for Aathi-27
+
+What has already been implemented
+
+PuppetMon is an npm-workspaces monorepo: a React 19 + Vite client in apps/web, a Fastify + WebSocket + Redis server in apps/server, validated effect packs in packages/effects, and the SameBoy core wrapped for the browser in packages/sameboy-wasm.
+
+Merged frontend work lives in apps/web/src: GameScreen.tsx loads a ROM into the SameBoy module, wires keyboard input and the DMG/CGB model constants; saveStorage.ts keeps battery saves and save states in IndexedDB keyed by ROM SHA-256 and a pinned core version; webEffectRuntime.ts and effectPacks.ts apply YAML packs that are matched to the ROM by SHA-256.
+
+packages/effects is merged with a Zod-validated pack schema (64 KiB manifest cap, 64 effects per pack, prototype-pollution keys rejected), a WRAM/HRAM address allowlist, a scheduler that starts and stops effects on frame boundaries with cooldowns, an exact-SHA-256 registry, two sample packs (tetris-sample.yaml, summit-demo.yaml) and four test files. apps/server is merged with the Fastify app, /health and /ready, Redis room state, and the chat, poll and crowd-action service from PR #185 (opencodeiiita/PuppetMon/pull/185) including per-user rate limits and atomic cooldowns, with server and room-interaction tests. apps/web also carries four Playwright specs (rom, screen, effects, random-blocks), and roms/ holds the per-game effect proposals.
+
+What is proposed or still in progress
+
+The server speaks chat:send, chat:message, poll:create, poll:vote, action:request and action:accepted, but nothing in apps/web connects to a room yet: there is no WebSocket client, no lobby, no chat or poll UI, and no host approval screen for action requests. WebRTC signalling for host video and audio is described in the README and absent from the code. There is also no CI workflow and no Docker Compose file in the repository today.
+
+January suggestions
+
+1. Add a CI workflow that runs lint, typecheck, the effects and server tests, and the Playwright specs on every push. Nothing runs automatically right now, so regressions reach main silently.
+2. Build the room client in apps/web against the contract that already exists: a WebSocket client, a lobby to create and join a room by code, and chat and poll panels. The backend is merged and tested, so the work is mostly wiring and state.
+3. Add the host approval UI for action:request, so a viewer request is visibly accepted or rejected before it reaches the emulator. The registry already restricts actions to allowlisted effect IDs.
+4. Put Redis, the server and the web client behind one docker compose up, since the README still says the run commands will be added.
+5. Document the IndexedDB schema and the coreVersion field in saveStorage.ts before more saves accumulate, so an emulator upgrade can migrate old saves instead of orphaning them.
