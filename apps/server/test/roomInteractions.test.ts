@@ -128,6 +128,40 @@ function makeAction(id: string, cooldownSeconds: number): ApprovedAction {
   };
 }
 
+test("closing a room over HTTP notifies WebSocket viewers and clears their membership", async () => {
+  await withTestRedis(async (redisUrl) => {
+    const started = await startServer(makeTestConfig(redisUrl));
+    const viewer = await WsTestClient.connect(started.address.replace(/^http/, "ws") + "/ws");
+
+    try {
+      const created = await started.app.inject({
+        method: "POST",
+        url: "/rooms",
+        payload: { hostId: "host" },
+      });
+      assert.equal(created.statusCode, 201);
+      const { code } = created.json<RoomState>();
+      viewer.send({ type: "join_room", code, userId: "viewer" });
+      assert.equal((await viewer.nextMessage()).type, "room_joined");
+
+      const leave = await started.app.inject({
+        method: "POST",
+        url: `/rooms/${code}/leave`,
+        payload: { userId: "host" },
+      });
+      assert.equal(leave.statusCode, 200);
+      assert.equal(leave.json().closed, true);
+      assert.deepEqual(await viewer.nextMessage(), { type: "room_closed", code });
+
+      viewer.send({ type: "chat:send", code, message: "Still here?" });
+      assert.equal((await viewer.nextMessage()).code, "NOT_ROOM_MEMBER");
+    } finally {
+      viewer.close();
+      await started.stop();
+    }
+  });
+});
+
 test("two clients in the same room can exchange chat messages and create/vote in polls", async () => {
   await withTestRedis(async (redisUrl) => {
     const started = await startServer(makeTestConfig(redisUrl));

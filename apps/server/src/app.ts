@@ -355,10 +355,14 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     "/rooms/:code/leave",
     async (request) => {
       const service = await requireRoomService();
-      return service.leaveRoom(
+      const result = await service.leaveRoom(
         request.params.code,
         request.body?.userId as string,
       );
+      if (result.closed) {
+        notifyRoomClosed(result.code);
+      }
+      return result;
     },
   );
 
@@ -374,6 +378,11 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   const roomSockets = new Map<string, Set<WebSocket>>();
   const socketRooms = new Map<WebSocket, Set<string>>();
   const socketMembers = new Map<WebSocket, Map<string, string>>();
+
+  function notifyRoomClosed(code: string): void {
+    broadcastToRoom(roomSockets, code, null, { type: "room_closed", code });
+    clearClosedRoomSockets(roomSockets, socketRooms, socketMembers, code);
+  }
 
   app.server.on("upgrade", (request, socket, head) => {
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
@@ -501,16 +510,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
             room: result.room,
           });
           if (result.closed) {
-            broadcastToRoom(roomSockets, result.code, ws, {
-              type: "room_closed",
-              code: result.code,
-            });
-            clearClosedRoomSockets(
-              roomSockets,
-              socketRooms,
-              socketMembers,
-              result.code,
-            );
+            notifyRoomClosed(result.code);
           } else {
             broadcastToRoom(roomSockets, result.code, ws, {
               type: "member_left",
