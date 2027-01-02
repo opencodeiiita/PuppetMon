@@ -4,13 +4,16 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@pocket-party/effects": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "vite build && playwright test"
+    "test": "vite build && playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0"

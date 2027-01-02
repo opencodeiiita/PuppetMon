@@ -1,11 +1,11 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import test from "node:test";
 import {
   VALID_PIECES,
   selectRandomPiece,
   createSeededRandom,
   effectOperationSchema,
-} from "../src/index";
+} from "../src/index.ts";
 
 test("all seven valid pieces can be selected", () => {
   const selected = VALID_PIECES.map((_, index) =>

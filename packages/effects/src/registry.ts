@@ -1,4 +1,4 @@
-import { parseEffectPackYaml, type EffectPack } from "./schema";
+import { parseEffectPackYaml, type EffectPack } from "./schema.ts";
 
 export const NO_COMPATIBLE_PACK_MESSAGE = "No compatible pack";
 

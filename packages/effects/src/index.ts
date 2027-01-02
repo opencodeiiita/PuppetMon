@@ -16,7 +16,7 @@ export {
   type GameBoyButton,
   type HardwareTarget,
   type MemoryRange,
-} from "./allowlist";
+} from "./allowlist.ts";
 
 export {
   EFFECT_PACK_FORMAT_VERSION,
@@ -34,15 +34,15 @@ export {
   type EffectOperation,
   type EffectPack,
   type EffectPackParseResult,
-} from "./schema";
+} from "./schema.ts";
 
 export {
   NO_COMPATIBLE_PACK_MESSAGE,
   createEffectPackRegistry,
   matchEffectPack,
   type EffectPackRegistry,
-} from "./registry";
+} from "./registry.ts";
 
-export * from './scheduler';
+export * from './scheduler.ts';
 
-export * from './randomBlocks';
+export * from './randomBlocks.ts';

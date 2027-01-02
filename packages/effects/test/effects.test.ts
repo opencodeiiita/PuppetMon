@@ -14,7 +14,7 @@ import {
   matchEffectPack,
   parseEffectPackYaml,
   safeParseEffectPackYaml,
-} from "../src/index";
+} from "../src/index.ts";
 import {
   counterCartridge,
   testCartridge,

@@ -1,10 +1,10 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import test from "node:test";
-import { effectPackSchema } from "../src/schema";
+import { effectPackSchema } from "../src/schema.ts";
 import {
   EffectScheduler,
   type EffectRuntime,
-} from "../src/scheduler";
+} from "../src/scheduler.ts";
 
 function setup(hash = "a".repeat(64)) {
   const calls: string[] = [];

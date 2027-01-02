@@ -3,7 +3,7 @@ import {
   type EffectDefinition,
   type EffectGuard,
   type EffectPack,
-} from "./schema";
+} from "./schema.ts";
 
 export interface EffectRuntime {
   readonly romSha256: string;

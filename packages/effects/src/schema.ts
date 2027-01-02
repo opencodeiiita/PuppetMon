@@ -8,7 +8,7 @@ import {
   isAllowedMemoryAddress,
   validateWramBank,
   type HardwareTarget,
-} from "./allowlist";
+} from "./allowlist.ts";
 
 export const EFFECT_PACK_FORMAT_VERSION = 1 as const;
 export const MAX_MANIFEST_BYTES = 64 * 1024;
