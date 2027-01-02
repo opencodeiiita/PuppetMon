@@ -1,0 +1,47 @@
+# January Project Progress and Ideas — ritheeshp1527-ux
+
+## 1. Implemented So Far (Merged)
+
+- **Monorepo & Workspace Setup (`package.json`)**:
+  - Configured npm workspaces connecting `apps/web`, `apps/server`, `packages/effects`, and `packages/sameboy-wasm`, alongside the pinned SameBoy v1.0.5 submodule (`packages/sameboy`).
+
+- **Browser Emulation & Local Persistence (`apps/web/`, `packages/sameboy-wasm/`)**:
+  - Local ROM picker, SHA-256 ROM hashing, canvas rendering, and keyboard controls in `apps/web/src/main.tsx` and `apps/web/src/GameScreen.tsx`.
+  - IndexedDB battery and save-state persistence (`puppet-mon-saves`) in `apps/web/src/saveStorage.ts`.
+  - SameBoy C-to-WASM wrapper (`packages/sameboy-wasm/wrapper.c`, `docs/wasm-development.md`) and Playwright E2E specs (`apps/web/*.spec.mjs`).
+
+- **Validated Effect Packs & Scheduler (`packages/effects/`, `apps/web/src/webEffectRuntime.ts`)**:
+  - Strict YAML + Zod manifest validation (`packages/effects/src/schema.ts`), WRAM/HRAM address allowlist checks (`packages/effects/src/allowlist.ts`), ROM SHA-256 pack matching (`packages/effects/src/registry.ts`), and frame-boundary scheduling (`packages/effects/src/scheduler.ts`).
+  - Sample packs in `packages/effects/packs/` (`summit-demo.yaml`, `tetris-sample.yaml`) and unit tests in `packages/effects/test/`.
+
+- **Room & Viewer Interaction Server (`apps/server/`)**:
+  - Fastify + WebSocket (`/ws`) server (`apps/server/src/app.ts`) with `/health` and `/ready` probes.
+  - Redis-backed room lifecycle (`apps/server/src/roomService.ts`) and real-time `chat:send`, `poll:create`, `poll:vote`, and allowlisted `action:request` handling with atomic Redis cooldowns and rate limits (`apps/server/src/roomInteractionService.ts`).
+  - In-process fake Redis server (`apps/server/test/helpers/fakeRedisServer.ts`) so server tests run without an external Redis instance.
+
+- **Community Docs & Proposals**:
+  - Game Boy architecture notes under `docs/gameboy/` and game-specific effect proposals under `roms/sameboy/` (and `roms/mgba/`, `roms/joyboy/`).
+
+## 2. In Progress / Proposed (Not Yet Complete)
+
+- **Web Client <-> Server Integration**: `apps/web` currently runs the emulator and effect scheduler locally without connecting to `apps/server`'s `/ws` rooms, chat, polls, or `action:request` events.
+- **Live Video & Audio Streaming**: WebRTC streaming with WebSocket signaling (described in `README.md`) is not yet implemented.
+- **Restricted Memory Read API**: `WebEffectRuntime.readByte()` in `apps/web/src/webEffectRuntime.ts` is currently a stub returning `undefined` until a safe memory-read API is exposed from `packages/sameboy-wasm/wrapper.c`, and `gameplayActive()` is currently scoped to `BLOCK_SAMPLE_HASH` on `dmg` hardware.
+- **Shared Server Manifest Validation**: `apps/server/src/actionRegistry.ts` currently parses `packages/effects/packs/*.yaml` with a custom line-by-line parser rather than reusing `@pocket-party/effects`.
+
+## 3. January Suggestions
+
+1. **Reuse `packages/effects` in `apps/server/src/actionRegistry.ts`**
+   - Reason: Eliminates duplicated YAML parsing logic and ensures the server validates effect manifests against the same Zod schema and allowlist rules as the web client.
+
+2. **Standardize Monorepo Tooling (`package.json`, `tsconfig.json`, `oxlint`)**
+   - Reason: Adding root `test`, `typecheck`, `lint`, and `build` scripts—along with `tsconfig.json` and lint scripts for `apps/web` and `packages/effects`—lets contributors verify every package with a single command.
+
+3. **Connect `apps/web` to `apps/server` Over WebSockets**
+   - Reason: Wiring host room creation, viewer joining, chat, polls, and `action:request` events to `EffectScheduler` bridges the two halves of the app into a working end-to-end crowd-control loop.
+
+4. **Generalize `WebEffectRuntime` & Expose Restricted Memory Reads**
+   - Reason: Removing the hardcoded demo ROM hash check and implementing a safe `readByte` boundary in `wrapper.c` will unblock memory-guarded effects for Pokémon and other community-proposed ROMs.
+
+5. **Streamline SameBoy WASM Onboarding**
+   - Reason: Providing a helper script or CI-built `packages/sameboy-wasm/wasm-spike/dist/` artifact lets web contributors run `apps/web` and Playwright tests without having to install Emscripten locally.
