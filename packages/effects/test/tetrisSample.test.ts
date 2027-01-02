@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import {
   createEffectPackRegistry,
   parseEffectPackYaml,
   EffectScheduler,
-} from "../src/index";
+} from "../src/index.ts";
 
 const yaml = readFileSync(
   new URL("../packs/tetris-sample.yaml", import.meta.url),

@@ -12,6 +12,12 @@
     "packages/sameboy-wasm",
     "packages/effects"
   ],
+  "scripts": {
+    "build": "npm --workspace @puppet-mon/web run build",
+    "lint": "npm --workspaces --if-present run lint",
+    "test": "npm --workspace @puppet-mon/server run test && npm --workspace @pocket-party/effects run test",
+    "typecheck": "npm --workspaces --if-present run typecheck"
+  },
   "devDependencies": {
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
