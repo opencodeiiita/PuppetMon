@@ -1,0 +1,107 @@
+PuppetMon - January progress and suggestions
+Contributor: @Aathi-27
+Issue: #186 (Beginning of January!)
+
+============================================================
+1. WHAT IS ALREADY ON MAIN
+============================================================
+
+Monorepo and tooling (package.json, README.md)
+  npm workspaces for apps/web, apps/server, packages/sameboy-wasm and
+  packages/effects. Node >= 22.12, TypeScript 7, Vite 8, React 19, oxlint, and
+  tsx for running the TypeScript tests.
+
+SameBoy core in the browser (packages/sameboy-wasm, apps/web)
+  wrapper.c exports the handle API: create/destroy, ROM load from a buffer,
+  reset, model detect and override (DMG/CGB), frame rate and frame duration,
+  the framebuffer pointer, key press/release, battery size and dirty flag, and
+  the core version.
+  apps/web/src/main.tsx holds the ROM picker. apps/web/src/GameScreen.tsx
+  draws the framebuffer to a canvas and handles play/pause/reset and keyboard
+  input. apps/web/src/saveStorage.ts keeps cartridge battery RAM and SameBoy
+  save states in IndexedDB, keyed by the ROM's SHA-256.
+
+Guarded effect system (packages/effects, apps/web)
+  allowlist.ts fixes what an effect may touch: WRAM 0xC000-0xDFFF and HRAM
+  0xFF80-0xFFFE, the operations write8, add8, bit8, freeze8, inputRemap and
+  spawnRandomPiece, the guard types always, gameplayActive, memEquals,
+  memNotEquals, memRange and all, and the hardware targets dmg, cgb and any.
+  schema.ts validates packs with Zod, registry.ts holds the approved set,
+  scheduler.ts applies effects on frame boundaries behind their guards, and
+  randomBlocks.ts backs spawnRandomPiece.
+  apps/web/src/webEffectRuntime.ts is the browser side and
+  apps/web/src/effectPacks.ts matches a pack to the loaded ROM by hash.
+  Sample packs live in packages/effects/packs/ (summit-demo.yaml,
+  tetris-sample.yaml). Tests are packages/effects/test/*.test.ts plus the
+  Playwright specs apps/web/effects.spec.mjs and apps/web/random-blocks.spec.mjs.
+
+Room and signalling server (apps/server)
+  Fastify 5 with a WebSocket endpoint, /health and /ready probes, and a Redis
+  layer. Rooms are created, joined and left with a 6-character code, a sliding
+  TTL and collision retry (roomService.ts).
+  Live room messages are chat:send, poll:create, poll:vote and action:request.
+  action:request is checked against the server-side allowlisted registry
+  (actionRegistry.ts, loaded from the effect packs), then against an atomic
+  Redis Lua script that enforces a per-action cooldown and a per-user rate
+  limit (roomInteractionService.ts). Tests run against an in-process fake
+  Redis (apps/server/test/).
+
+Community material
+  The CONTRIBUTORS.md roster, Game Boy and SameBoy architecture notes under
+  docs/gameboy/, text-only effect proposals under roms/sameboy/ and
+  roms/mgba/, and the wrapper build notes in docs/wasm-development.md.
+
+============================================================
+2. NOT ON MAIN YET
+============================================================
+
+- The wasm wrapper has no memory read or write. The allowlist, guards and
+  scheduler exist, but the core exposes no way to touch WRAM or HRAM, so
+  write8, add8, bit8 and freeze8 packs (including summit-demo.yaml) validate
+  and schedule but cannot change the game.
+- There is no host approval step. action:request is allowlisted and rate
+  limited, but nothing asks the host before an action runs.
+- There is no WebRTC. The stream half of the product has no code yet: no peer
+  connection, no signalling route, no viewer page.
+- Rooms live only in Redis with a TTL. There is no compose file and no CI job
+  that starts a real Redis, and nothing survives a flush.
+
+============================================================
+3. JANUARY SUGGESTIONS
+============================================================
+
+1) Expose the allowlisted memory in the core, then run one effect end to end.
+   Add sb_read_block/sb_write_block (or sb_read8/sb_write8) to wrapper.c for
+   the ranges in allowlist.ts, declare them in index.d.ts, and call them from
+   webEffectRuntime.ts. This is the shortest path to a demo: everything
+   downstream is already written and tested, and the missing piece is one C
+   function plus its binding. tetris-sample.yaml is the pack to prove it with,
+   because its operations need no game-specific addresses.
+
+2) Give the host the final say with a pending-action queue.
+   When an action:request passes the registry and the Redis limits, hold it as
+   pending, send it to the host with a short countdown, and apply it only on
+   action:approve. A small host panel next to the canvas can show the queue
+   and the remaining cooldowns. The README promises the host stays in control,
+   and right now a viewer action runs the moment it is requested.
+
+3) Add a WebRTC signalling path and one viewer page.
+   Reuse the existing WebSocket for offer/answer/ICE, add a /watch/:code route
+   that receives the canvas stream through captureStream(), and keep the
+   emulator itself on the host. Without this there is no stream to be
+   interactive with, and the room server already carries the messages it
+   needs.
+
+4) Make rooms and effect history survive a restart.
+   Add a docker-compose with Redis and the server, run the integration tests
+   against that real Redis in CI, and write one line per applied effect (pack,
+   action, frame, player) into a capped Redis list per room. The fake-Redis
+   tests cannot catch Lua or TTL behaviour, and a per-room effect log is what
+   a streamer needs afterwards to explain what happened on stream.
+
+5) Small wins for whoever has an hour.
+   - Show the matched pack's name and guard summary in the ROM picker, so a
+     streamer can see what a ROM is allowed to do before starting.
+   - Add battery save export/import. saveStorage.ts already holds the bytes.
+   - Add a save-state keyboard shortcut, since the storage layer already
+     supports named save states.
